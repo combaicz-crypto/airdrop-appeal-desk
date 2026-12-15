@@ -1,0 +1,95 @@
+{
+ "evidence": {
+  "evidence_pages": [
+   {
+    "content_sha256": "a15e55ef0dd084e6b074fd53ab7aa7a0e90dc38592084310473b3863672880e6",
+    "excerpt": "Deploy transaction 0x95f65569223c69f622a3826f809b7967d9ce304b035e44cfabf6ae06bdf05d6e from 0x7B846521c3D6291962F1fC46268c43454f52a59B deployed contract 0x1Aec94e8606Ea51cC51354E643B866F2eA13A330 at 2026-12-14T22:52:55.968896+00:00 (UTC). # { \"Depends\": \"py-genlayer:1jb45aa8ynh2a9",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "OWNED",
+    "ownership_basis": "PAGE_TEXT",
+    "status": "OK",
+    "text_chars": 30135,
+    "url": "https://explorer-studio.genlayer.com/api/transactions/0x95f65569223c69f622a3826f809b7967d9ce304b035e44cfabf6ae06bdf05d6e"
+   }
+  ],
+  "format": "appeal-evidence-v2",
+  "rules_page": {
+   "content_sha256": "02b1b0a9f6ce770891ca43617e6f384c280abfe722fd53df26de57de88e6d0ff",
+   "excerpt": "Testnet Bradbury Hackathon Build on GenLayer Testnet Bradbury. Compete for prizes and Builder Points by shipping AI-native applications and Intelligent Contracts. TESTNET BRADBURY Hackathon March 20th - April 3rd The first testnet where AI directly participates in blockchain cons",
+   "fetch_mode": "get",
+   "http_status": 200,
+   "status": "OK",
+   "text_chars": 3815,
+   "url": "https://portal.genlayer.foundation/hackathon"
+  }
+ },
+ "identity_binding": {
+  "appellant": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+  "basis": "SENDER",
+  "proof_status": "",
+  "proof_url": "",
+  "status": "BOUND"
+ },
+ "llm_used": true,
+ "reason": "Every rule is confirmed on the published rules page and evidence tied to the appellant's identity shows each one is satisfied.",
+ "reason_code": "ALL_RULES_MET",
+ "round": 1,
+ "rules": [
+  {
+   "conflict": [],
+   "conflict_owned_fails": false,
+   "evidence_quote": "Official Domain / Lookalike Registry - GenLayer Intelligent Contract.",
+   "index": 1,
+   "not_owned_relevant_pages": [],
+   "pages": [
+    {
+     "ownership": "OWNED",
+     "page": 1,
+     "quote": "Official Domain / Lookalike Registry - GenLayer Intelligent Contract.",
+     "stance": "SUPPORTS"
+    }
+   ],
+   "rule": "Your project must include an Intelligent Contract.",
+   "rules_quote": "Your project must include an Intelligent Contract with: Optimistic Democracy consensus Equivalence Principle",
+   "stated_in_rules": "YES",
+   "status": "MET",
+   "unclear_ownership_pages": []
+  }
+ ],
+ "verdict": "UPHELD",
+ "appeal_id": "demo-upheld-ic",
+ "program_name": "Testnet Bradbury Hackathon (official rules page)",
+ "rules_url": "https://portal.genlayer.foundation/hackathon",
+ "claim": "Demonstration appeal filed by the builder. My Lookalike Registry is an Intelligent Contract deployed on GenLayer Studionet.",
+ "identity_kind": "WALLET",
+ "identity_value": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+ "identity_proof_url": "",
+ "rules_submitted": [
+  "Your project must include an Intelligent Contract."
+ ],
+ "evidence_urls": [
+  "https://explorer-studio.genlayer.com/api/transactions/0x95f65569223c69f622a3826f809b7967d9ce304b035e44cfabf6ae06bdf05d6e"
+ ],
+ "status": "JUDGED",
+ "reopen_count": 0,
+ "appellant": "0x7B846521c3D6291962F1fC46268c43454f52a59B",
+ "history": [
+  {
+   "round": 1,
+   "verdict": "UPHELD",
+   "reason_code": "ALL_RULES_MET",
+   "reason": "Every rule is confirmed on the published rules page and evidence tied to the appellant's identity shows each one is satisfied.",
+   "evidence_urls": [
+    "https://explorer-studio.genlayer.com/api/transactions/0x95f65569223c69f622a3826f809b7967d9ce304b035e44cfabf6ae06bdf05d6e"
+   ],
+   "rules": [
+    {
+     "index": 1,
+     "stated_in_rules": "YES",
+     "status": "MET"
+    }
+   ]
+  }
+ ]
+}

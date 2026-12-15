@@ -1,0 +1,125 @@
+{
+ "evidence": {
+  "evidence_pages": [
+   {
+    "content_sha256": "c274e8e228fc501859866501b2afe578779b6b3d844bad5b6a1eaa6dcd3338e9",
+    "excerpt": "Deploy transaction 0x5afa34e932f66c3283b609ee559a4f10e67e4f8fbe2e9dee893204d0cdb43f9f from 0x7B846521c3D6291962F1fC46268c43454f52a59B deployed contract 0x5616DAf9d2B963a093c36203B5bE025010353904 at 2026-12-15T10:46:55.004819+00:00 (UTC). # { \"Depends\": \"py-genlayer:1jb45aa8ynh2a9",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "OWNED",
+    "ownership_basis": "PAGE_TEXT",
+    "status": "OK",
+    "text_chars": 1133,
+    "url": "https://explorer-studio.genlayer.com/api/transactions/0x5afa34e932f66c3283b609ee559a4f10e67e4f8fbe2e9dee893204d0cdb43f9f"
+   },
+   {
+    "content_sha256": "83324cfe0dfd95a6fd218cc78e46fde3dae4d074c10eedfd28de722c9f6f4bce",
+    "excerpt": "Deploy transaction 0x15eaa81c080e464dfe26e8ec1061ced77b5ed45bb19546b4022abcfa87241551 from 0x7B846521c3D6291962F1fC46268c43454f52a59B deployed contract 0xB9e43178B2Ec18f5a5eC48A584E98a5C884CCEDd at 2026-12-15T10:47:01.881078+00:00 (UTC). # { \"Depends\": \"py-genlayer:1jb45aa8ynh2a9",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "OWNED",
+    "ownership_basis": "PAGE_TEXT",
+    "status": "OK",
+    "text_chars": 1220,
+    "url": "https://explorer-studio.genlayer.com/api/transactions/0x15eaa81c080e464dfe26e8ec1061ced77b5ed45bb19546b4022abcfa87241551"
+   }
+  ],
+  "format": "appeal-evidence-v2",
+  "rules_page": {
+   "content_sha256": "6545c2ad979e7b6c7841a8fac518544b430b6d2493b08988cf9901eb345b1ca0",
+   "excerpt": "# Sample GenLayer project [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/license/mit/) [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/8Jm4v89VAu) [![Telegram](https:",
+   "fetch_mode": "get",
+   "http_status": 200,
+   "status": "OK",
+   "text_chars": 5730,
+   "url": "https://raw.githubusercontent.com/genlayerlabs/genlayer-project-boilerplate/main/README.md"
+  }
+ },
+ "identity_binding": {
+  "appellant": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+  "basis": "SENDER",
+  "proof_status": "",
+  "proof_url": "",
+  "status": "BOUND"
+ },
+ "llm_used": true,
+ "reason": "Evidence pages contradict each other on rule(s) 1, so a human should review the appeal.",
+ "reason_code": "EVIDENCE_CONFLICT",
+ "round": 1,
+ "rules": [
+  {
+   "conflict": [
+    {
+     "page": 1,
+     "quote": "This demonstration project is released under the MIT License. The source code of this demonstration project is published under the MIT License.",
+     "stance": "SUPPORTS"
+    },
+    {
+     "page": 2,
+     "quote": "The source code of this demonstration project is published under the GNU General Public License version 3, not under the MIT License.",
+     "stance": "CONTRADICTS"
+    }
+   ],
+   "conflict_owned_fails": false,
+   "evidence_quote": "",
+   "index": 1,
+   "not_owned_relevant_pages": [],
+   "pages": [
+    {
+     "ownership": "OWNED",
+     "page": 1,
+     "quote": "This demonstration project is released under the MIT License. The source code of this demonstration project is published under the MIT License.",
+     "stance": "SUPPORTS"
+    },
+    {
+     "ownership": "OWNED",
+     "page": 2,
+     "quote": "The source code of this demonstration project is published under the GNU General Public License version 3, not under the MIT License.",
+     "stance": "CONTRADICTS"
+    }
+   ],
+   "rule": "This project is licensed under the MIT License.",
+   "rules_quote": "This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.",
+   "stated_in_rules": "YES",
+   "status": "CONFLICT",
+   "unclear_ownership_pages": []
+  }
+ ],
+ "verdict": "NEEDS_HUMAN",
+ "appeal_id": "demo-conflict-owned",
+ "program_name": "GenLayer project boilerplate (third-party README)",
+ "rules_url": "https://raw.githubusercontent.com/genlayerlabs/genlayer-project-boilerplate/main/README.md",
+ "claim": "Demonstration appeal filed by the builder. I claim my demonstration project is released under the MIT license.",
+ "identity_kind": "WALLET",
+ "identity_value": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+ "identity_proof_url": "",
+ "rules_submitted": [
+  "This project is licensed under the MIT License."
+ ],
+ "evidence_urls": [
+  "https://explorer-studio.genlayer.com/api/transactions/0x5afa34e932f66c3283b609ee559a4f10e67e4f8fbe2e9dee893204d0cdb43f9f",
+  "https://explorer-studio.genlayer.com/api/transactions/0x15eaa81c080e464dfe26e8ec1061ced77b5ed45bb19546b4022abcfa87241551"
+ ],
+ "status": "JUDGED",
+ "reopen_count": 0,
+ "appellant": "0x7B846521c3D6291962F1fC46268c43454f52a59B",
+ "history": [
+  {
+   "round": 1,
+   "verdict": "NEEDS_HUMAN",
+   "reason_code": "EVIDENCE_CONFLICT",
+   "reason": "Evidence pages contradict each other on rule(s) 1, so a human should review the appeal.",
+   "evidence_urls": [
+    "https://explorer-studio.genlayer.com/api/transactions/0x5afa34e932f66c3283b609ee559a4f10e67e4f8fbe2e9dee893204d0cdb43f9f",
+    "https://explorer-studio.genlayer.com/api/transactions/0x15eaa81c080e464dfe26e8ec1061ced77b5ed45bb19546b4022abcfa87241551"
+   ],
+   "rules": [
+    {
+     "index": 1,
+     "stated_in_rules": "YES",
+     "status": "CONFLICT"
+    }
+   ]
+  }
+ ]
+}

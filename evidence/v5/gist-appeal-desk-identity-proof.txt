@@ -1,0 +1,8 @@
+DEMONSTRATION identity proof for Airdrop Appeal Desk (GenLayer Studionet test) - not a real claim
+
+Airdrop Appeal Desk identity proof
+GitHub: combaicz-crypto
+Appeal id: demo-github-bound
+Filing wallet: 0x7B846521c3D6291962F1fC46268c43454f52a59B
+
+This file only shows that the GitHub account combaicz-crypto controls the throwaway Studionet test wallet above for the demonstration appeal "demo-github-bound". It contains only public test data.

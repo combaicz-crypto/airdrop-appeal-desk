@@ -1,0 +1,74 @@
+[
+ {
+  "appeal_id": "demo-conflict-owned",
+  "program_name": "GenLayer project boilerplate (third-party README)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "NEEDS_HUMAN",
+  "reason_code": "EVIDENCE_CONFLICT",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-not-owned-3p",
+  "program_name": "Testnet Bradbury Hackathon (official rules page)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "NEEDS_HUMAN",
+  "reason_code": "EVIDENCE_NOT_OWNED",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-denied-license",
+  "program_name": "GenLayer project boilerplate (third-party README)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "DENIED",
+  "reason_code": "RULE_NOT_MET",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-denied-deadline",
+  "program_name": "Agent Tank Hackathon build rules (official)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "DENIED",
+  "reason_code": "RULE_NOT_MET",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-upheld-ic",
+  "program_name": "Testnet Bradbury Hackathon (official rules page)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "UPHELD",
+  "reason_code": "ALL_RULES_MET",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-age",
+  "program_name": "GenLayer Points Program Terms",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "NEEDS_HUMAN",
+  "reason_code": "EVIDENCE_INCONCLUSIVE",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-github-unbound",
+  "program_name": "Agent Tank Hackathon (official rules page)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "NEEDS_HUMAN",
+  "reason_code": "IDENTITY_UNBOUND",
+  "rules_count": 1
+ },
+ {
+  "appeal_id": "demo-not-owned-planet",
+  "program_name": "Testnet Bradbury Hackathon (official rules page)",
+  "status": "JUDGED",
+  "round": 1,
+  "verdict": "NEEDS_HUMAN",
+  "reason_code": "EVIDENCE_NOT_OWNED",
+  "rules_count": 1
+ }
+]

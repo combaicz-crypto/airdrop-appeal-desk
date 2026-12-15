@@ -1,0 +1,97 @@
+{
+ "evidence": {
+  "evidence_pages": [
+   {
+    "content_sha256": "d037999b06a5ce1618005b516428e8b02790533e0ad950c67cf9741a8c19cfb2",
+    "excerpt": "Deploy transaction 0x6b65af76645d1d9febff274394631dedf65c491358e2c547e098d8c3214f4f8f from 0x37990a9aC8C69FA8A8A82BF100C0043e87cD675C deployed contract 0xe4ce2B9b9d70f1a1401615e1AbEa874e095A2836 at 2026-12-15T10:40:43.516120+00:00 (UTC). # v0.4.0 # { \"Depends\": \"py-genlayer:kzybg",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "NOT_OWNED",
+    "ownership_basis": "PAGE_TEXT",
+    "status": "OK",
+    "text_chars": 17812,
+    "url": "https://explorer-studio.genlayer.com/api/transactions/0x6b65af76645d1d9febff274394631dedf65c491358e2c547e098d8c3214f4f8f"
+   }
+  ],
+  "format": "appeal-evidence-v2",
+  "rules_page": {
+   "content_sha256": "02b1b0a9f6ce770891ca43617e6f384c280abfe722fd53df26de57de88e6d0ff",
+   "excerpt": "Testnet Bradbury Hackathon Build on GenLayer Testnet Bradbury. Compete for prizes and Builder Points by shipping AI-native applications and Intelligent Contracts. TESTNET BRADBURY Hackathon March 20th - April 3rd The first testnet where AI directly participates in blockchain cons",
+   "fetch_mode": "get",
+   "http_status": 200,
+   "status": "OK",
+   "text_chars": 3815,
+   "url": "https://portal.genlayer.foundation/hackathon"
+  }
+ },
+ "identity_binding": {
+  "appellant": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+  "basis": "SENDER",
+  "proof_status": "",
+  "proof_url": "",
+  "status": "BOUND"
+ },
+ "llm_used": true,
+ "reason": "The only evidence about rule(s) 1 is not tied to the appellant's identity, so it cannot settle the appeal; a human should review it.",
+ "reason_code": "EVIDENCE_NOT_OWNED",
+ "round": 1,
+ "rules": [
+  {
+   "conflict": [],
+   "conflict_owned_fails": false,
+   "evidence_quote": "",
+   "index": 1,
+   "not_owned_relevant_pages": [
+    1
+   ],
+   "pages": [
+    {
+     "ownership": "NOT_OWNED",
+     "page": 1,
+     "quote": "from_address\":\"0x37990a9aC8C69FA8A8A82BF100C0043e87cD675C",
+     "stance": "CONTRADICTS"
+    }
+   ],
+   "rule": "Your project must include an Intelligent Contract.",
+   "rules_quote": "Your project must include an Intelligent Contract with: Optimistic Democracy consensus Equivalence Principle",
+   "stated_in_rules": "YES",
+   "status": "UNKNOWN",
+   "unclear_ownership_pages": []
+  }
+ ],
+ "verdict": "NEEDS_HUMAN",
+ "appeal_id": "demo-not-owned-planet",
+ "program_name": "Testnet Bradbury Hackathon (official rules page)",
+ "rules_url": "https://portal.genlayer.foundation/hackathon",
+ "claim": "Demonstration appeal filed by the builder. I claim my project includes an Intelligent Contract, citing the public deploy transaction of a contract deployed by a different Studionet account.",
+ "identity_kind": "WALLET",
+ "identity_value": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+ "identity_proof_url": "",
+ "rules_submitted": [
+  "Your project must include an Intelligent Contract."
+ ],
+ "evidence_urls": [
+  "https://explorer-studio.genlayer.com/api/transactions/0x6b65af76645d1d9febff274394631dedf65c491358e2c547e098d8c3214f4f8f"
+ ],
+ "status": "JUDGED",
+ "reopen_count": 0,
+ "appellant": "0x7B846521c3D6291962F1fC46268c43454f52a59B",
+ "history": [
+  {
+   "round": 1,
+   "verdict": "NEEDS_HUMAN",
+   "reason_code": "EVIDENCE_NOT_OWNED",
+   "reason": "The only evidence about rule(s) 1 is not tied to the appellant's identity, so it cannot settle the appeal; a human should review it.",
+   "evidence_urls": [
+    "https://explorer-studio.genlayer.com/api/transactions/0x6b65af76645d1d9febff274394631dedf65c491358e2c547e098d8c3214f4f8f"
+   ],
+   "rules": [
+    {
+     "index": 1,
+     "stated_in_rules": "YES",
+     "status": "UNKNOWN"
+    }
+   ]
+  }
+ ]
+}

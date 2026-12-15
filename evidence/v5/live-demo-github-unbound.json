@@ -1,0 +1,97 @@
+{
+ "evidence": {
+  "evidence_pages": [
+   {
+    "content_sha256": "288e547f3ecc3e4e111a87e4e6f51b985c16b182eb87f3e0fae850cf710fa870",
+    "excerpt": "GitHub - combaicz-crypto/lookalike-registry: Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that checks whether a URL is a project's official site or a look-alike (MIT) · GitHub Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that chec",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "UNCLEAR",
+    "ownership_basis": "IDENTITY_UNBOUND",
+    "status": "OK",
+    "text_chars": 10316,
+    "url": "https://github.com/combaicz-crypto/lookalike-registry"
+   }
+  ],
+  "format": "appeal-evidence-v2",
+  "rules_page": {
+   "content_sha256": "2ab044c596ad6dd0a2cc6b8efb4a22eace93e2bf37ca4bbd68b4ab5f83ff7bbd",
+   "excerpt": "Hackathon | Agent Tank Two weeks to build for the agentic economy. Join, submit your project, and rate the builds. First the pitches. Then the build Two weeks to ship for the agentic economy. One project per account, reviewed by the panel and rated by everyone. 3 – 17 Sep · 15:30",
+   "fetch_mode": "get",
+   "http_status": 200,
+   "status": "OK",
+   "text_chars": 1211,
+   "url": "https://portal.genlayer.foundation/agent-tank/hackathon"
+  }
+ },
+ "identity_binding": {
+  "appellant": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+  "basis": "NO_PROOF",
+  "proof_status": "",
+  "proof_url": "",
+  "status": "UNBOUND"
+ },
+ "llm_used": true,
+ "reason": "The declared identity is not shown to belong to the appellant (NO_PROOF), so evidence ownership cannot be established and a human should review the appeal.",
+ "reason_code": "IDENTITY_UNBOUND",
+ "round": 1,
+ "rules": [
+  {
+   "conflict": [],
+   "conflict_owned_fails": false,
+   "evidence_quote": "",
+   "index": 1,
+   "not_owned_relevant_pages": [],
+   "pages": [
+    {
+     "ownership": "UNCLEAR",
+     "page": 1,
+     "quote": "GitHub - combaicz-crypto/lookalike-registry: Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that checks whether a URL is a project's official site or a look-alike (MIT) · GitHub",
+     "stance": "SUPPORTS"
+    }
+   ],
+   "rule": "Ship something real: a public GitHub repository plus the full project application.",
+   "rules_quote": "Ship something real A public GitHub repository plus the full project application.",
+   "stated_in_rules": "YES",
+   "status": "UNKNOWN",
+   "unclear_ownership_pages": [
+    1
+   ]
+  }
+ ],
+ "verdict": "NEEDS_HUMAN",
+ "appeal_id": "demo-github-unbound",
+ "program_name": "Agent Tank Hackathon (official rules page)",
+ "rules_url": "https://portal.genlayer.foundation/agent-tank/hackathon",
+ "claim": "Demonstration appeal filed by the builder. GitHub identity declared without an identity proof.",
+ "identity_kind": "GITHUB",
+ "identity_value": "combaicz-crypto",
+ "identity_proof_url": "",
+ "rules_submitted": [
+  "Ship something real: a public GitHub repository plus the full project application."
+ ],
+ "evidence_urls": [
+  "https://github.com/combaicz-crypto/lookalike-registry"
+ ],
+ "status": "JUDGED",
+ "reopen_count": 0,
+ "appellant": "0x7B846521c3D6291962F1fC46268c43454f52a59B",
+ "history": [
+  {
+   "round": 1,
+   "verdict": "NEEDS_HUMAN",
+   "reason_code": "IDENTITY_UNBOUND",
+   "reason": "The declared identity is not shown to belong to the appellant (NO_PROOF), so evidence ownership cannot be established and a human should review the appeal.",
+   "evidence_urls": [
+    "https://github.com/combaicz-crypto/lookalike-registry"
+   ],
+   "rules": [
+    {
+     "index": 1,
+     "stated_in_rules": "YES",
+     "status": "UNKNOWN"
+    }
+   ]
+  }
+ ]
+}

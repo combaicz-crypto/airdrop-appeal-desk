@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Airdrop Appeal Desk — keyless Studionet reader</title>
+  <meta name="description" content="Read stored appeals (UPHELD / DENIED / NEEDS_HUMAN) with per-rule results from a GenLayer Intelligent Contract on Studionet. No wallet needed for reads." />
+  <style>
+    :root { color-scheme: light dark; --ok:#0a7d4f; --bad:#c0262d; --hum:#b26a00; --unk:#5b6b7a; --line: color-mix(in srgb, CanvasText 18%, Canvas); }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 62rem; margin: 1.5rem auto 4rem; padding: 0 1rem; line-height: 1.5; }
+    h1 { margin-bottom: .25rem; }
+    h2 { font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+    h3 { font-size: .98rem; margin: 1rem 0 .3rem; }
+    .lede { margin-top: 0; opacity: .9; }
+    label { display: block; font-weight: 600; margin: .7rem 0 .15rem; font-size: .92rem; }
+    input, select, button { width: 100%; font: inherit; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .4rem; background: Canvas; color: CanvasText; }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover:not(:disabled) { border-color: CanvasText; }
+    button:disabled { opacity: .55; cursor: progress; }
+    button.primary { background: CanvasText; color: Canvas; }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+    .row > * { flex: 1; min-width: 10rem; width: auto; }
+    .note { opacity: .85; font-size: .93rem; }
+    .panel { border: 1px solid var(--line); border-radius: .6rem; padding: .8rem 1rem; margin-top: .8rem; }
+    details.panel > summary { cursor: pointer; font-weight: 600; }
+    .badge { display: inline-block; padding: .15rem .6rem; border-radius: 999px; color: #fff; font-weight: 700; letter-spacing: .02em; }
+    .UPHELD, .MET { background: var(--ok); } .DENIED, .NOT_MET { background: var(--bad); } .NEEDS_HUMAN, .CONFLICT { background: var(--hum); } .OWNED { background: var(--ok); } .NOT_OWNED { background: var(--bad); } .CONTRADICTS { background: var(--bad); } .SUPPORTS { background: var(--ok); } .SILENT { background: var(--unk); }
+    .UNKNOWN, .NOT_JUDGED, .OPEN, .WITHDRAWN { background: var(--unk); }
+    .pill { display: inline-block; padding: .05rem .45rem; border-radius: 999px; color: #fff; font-size: .8rem; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .5rem; }
+    th, td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
+    tr.clickable { cursor: pointer; } tr.clickable:hover { background: color-mix(in srgb, CanvasText 6%, Canvas); }
+    code, pre { font-family: ui-monospace, monospace; font-size: .85rem; }
+    pre { white-space: pre-wrap; word-break: break-word; background: color-mix(in srgb, CanvasText 7%, Canvas); padding: .7rem; border-radius: .4rem; max-height: 22rem; overflow: auto; }
+    .error { border-color: var(--bad); color: var(--bad); }
+    .links a { margin-right: 1rem; }
+    .hint { font-size: .85rem; opacity: .8; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; margin: .6rem 0 0; font-size: .92rem; }
+    dt { font-weight: 600; } dd { margin: 0; word-break: break-word; }
+    .quote { font-style: italic; opacity: .9; }
+    .stats span { margin-right: .8rem; }
+  </style>
+</head>
+<body>
+  <h1>Airdrop Appeal Desk</h1>
+  <p class="lede">
+    A participant who was rejected or flagged by a program files an <strong>appeal</strong> against the program's
+    <strong>published rules</strong>. A GenLayer Intelligent Contract reads the rules page and the appellant's public evidence and declared identity,
+    judges <strong>each rule separately</strong> (<code>MET</code> / <code>NOT_MET</code> / <code>UNKNOWN</code>) and stores an overall verdict:
+    <code>UPHELD</code>, <code>DENIED</code> or <code>NEEDS_HUMAN</code>. After a denial or an escalation the appellant may add one more
+    piece of evidence, once; every round stays in the appeal history.
+    This page <strong>reads</strong> stored appeals from <strong>Studionet</strong> (chain ID 61999).
+    Reading needs <strong>no wallet, no signature, no fee</strong>.
+  </p>
+  <p class="note"><strong>Not a guarantee.</strong> A verdict is an advisory reading of public pages at the time validators fetched them and can be wrong.
+    It is not a legal decision and not a promise of any reward. <code>NEEDS_HUMAN</code> means the evidence did not settle the appeal.</p>
+
+  <h2>1 · Contract</h2>
+  <label for="address">Contract address on Studionet</label>
+  <input id="address" placeholder="0x… (40 hex characters)" autocomplete="off" spellcheck="false" />
+  <p class="hint" id="configNote"></p>
+  <p class="hint">Tip: add <code>?address=0x…&amp;appeal=gl-upheld</code> to this page's URL to share a ready link.</p>
+  <div class="links note" id="links" hidden>
+    <a id="explorerLink" target="_blank" rel="noopener noreferrer">Open in Studio explorer ↗</a>
+    <a id="studioLink" target="_blank" rel="noopener noreferrer">Import in GenLayer Studio ↗</a>
+  </div>
+
+  <h2>2 · Stored appeals</h2>
+  <div class="row">
+    <button id="list" type="button" class="primary">List all appeals</button>
+  </div>
+  <div id="listPanel"></div>
+
+  <label for="preset">Documented demo appeal (fills the appeal ID)</label>
+  <select id="preset">
+    <option value="">— custom —</option>
+    <option value="demo-upheld-ic">demo-upheld-ic: Bradbury rule, own deploy tx, wallet bound (UPHELD)</option>
+    <option value="demo-denied-license">demo-denied-license: third-party MIT rule, own GPL demo contract (DENIED)</option>
+    <option value="demo-conflict-owned">demo-conflict-owned: third-party MIT rule, own MIT vs own GPL demo contracts, CONFLICT (NEEDS_HUMAN)</option>
+    <option value="demo-not-owned-3p">demo-not-owned-3p: only a deploy tx from another Studionet account (NEEDS_HUMAN / EVIDENCE_NOT_OWNED)</option>
+    <option value="demo-age">demo-age: age rule cannot be shown by public pages (NEEDS_HUMAN)</option>
+    <option value="demo-github-bound">demo-github-bound: GitHub identity bound by public demonstration gist (UPHELD)</option>
+    <option value="demo-github-unbound">demo-github-unbound: GitHub identity without proof (NEEDS_HUMAN / IDENTITY_UNBOUND)</option>
+    <option value="demo-denied-deadline">demo-denied-deadline: build deadline rule, own deploy after the deadline (DENIED, weak quote)</option>
+  </select>
+  <label for="appealId">Appeal ID (letters, digits, <code>. _ -</code>, max 64)</label>
+  <input id="appealId" placeholder="gl-upheld" autocomplete="off" />
+  <div class="row">
+    <button id="read" type="button" class="primary">Read appeal</button>
+  </div>
+
+  <div id="result" class="panel" aria-live="polite">
+    <span class="note">Click <strong>List all appeals</strong> or enter an appeal ID and click <strong>Read appeal</strong>.</span>
+  </div>
+
+  <details class="panel">
+    <summary>How a verdict is computed</summary>
+    <ul class="note">
+      <li><strong>UPHELD</strong>: every submitted rule is confirmed on the published rules page and the evidence shows each one is satisfied.</li>
+      <li><strong>DENIED</strong>: at least one rule that is confirmed on the rules page is shown <code>NOT_MET</code> by the evidence.</li>
+      <li><strong>NEEDS_HUMAN</strong>: the rules page or all evidence is unreadable, a submitted rule cannot be confirmed on the rules page, or the evidence does not decide a rule.</li>
+      <li>Validators agree on the verdict, the reason code and each rule's <em>stated</em> and <em>status</em> values, not on quotes.</li>
+    </ul>
+  </details>
+
+  <details class="panel">
+    <summary>Raw response</summary>
+    <pre id="raw">Nothing read yet.</pre>
+  </details>
+
+  <script src="config.js"></script>
+  <script type="module">
+    import { createClient } from "https://esm.sh/genlayer-js@2.2.0";
+    import { studionet } from "https://esm.sh/genlayer-js@2.2.0/chains";
+    import { TransactionHashVariant } from "https://esm.sh/genlayer-js@2.2.0/types";
+
+    const $ = (id) => document.getElementById(id);
+    const resultEl = $("result");
+    const rawEl = $("raw");
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function setRaw(value) { rawEl.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2); }
+    function showError(message) {
+      resultEl.className = "panel error";
+      resultEl.innerHTML = "<strong>Could not read.</strong> " + esc(message);
+      setRaw(message);
+    }
+    function showInfo(html) { resultEl.className = "panel"; resultEl.innerHTML = html; }
+    function friendly(err) {
+      const msg = String(err && err.message ? err.message : err);
+      if (/unknown appeal|not found/i.test(msg)) return "No such appeal ID. Use “List all appeals” to see stored IDs.";
+      if (/fetch|network|failed to|timeout/i.test(msg)) return "Network problem reaching the Studionet RPC (" + msg + "). Try again; Studionet is a temporary dev network.";
+      return msg + " — check that the address is a deployed Airdrop Appeal Desk on Studionet (chain ID 61999).";
+    }
+    function address() {
+      const value = $("address").value.trim();
+      if (!/^0x[0-9a-fA-F]{40}$/.test(value)) throw new Error("Paste a 20-byte Studionet contract address (0x followed by 40 hex characters).");
+      return value;
+    }
+    function appealId() {
+      const value = $("appealId").value.trim();
+      if (!value) throw new Error("Appeal ID is empty. Pick a demo appeal or type one.");
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(value)) throw new Error("Appeal ID may only use letters, digits, '.', '_' and '-' (max 64).");
+      return value;
+    }
+    function parseView(raw) {
+      if (typeof raw === "string") { try { return JSON.parse(raw); } catch { return raw; } }
+      return raw;
+    }
+    function updateLinks() {
+      const v = $("address").value.trim();
+      const ok = /^0x[0-9a-fA-F]{40}$/.test(v);
+      $("links").hidden = !ok;
+      if (ok) {
+        $("explorerLink").href = "https://explorer-studio.genlayer.com/address/" + v;
+        $("studioLink").href = "https://studio.genlayer.com/?import-contract=" + v;
+      }
+    }
+    function busy(on) { for (const id of ['list', 'read']) $(id).disabled = on; }
+    async function readMethod(functionName, args) {
+      const client = createClient({ chain: studionet });
+      const base = { address: address(), functionName, args };
+      try {
+        return await client.readContract({ ...base, transactionHashVariant: TransactionHashVariant.LATEST_FINAL });
+      } catch (err) {
+        // A freshly deployed contract or a freshly accepted result may not be final yet.
+        return await client.readContract({ ...base, transactionHashVariant: TransactionHashVariant.LATEST_NONFINAL });
+      }
+    }
+    async function guarded(fn) {
+      busy(true);
+      showInfo('<span class="note">Reading from Studionet…</span>');
+      try { await fn(); } catch (err) { showError(friendly(err)); } finally { busy(false); }
+    }
+    const pill = (v) => '<span class="pill ' + esc(v || "UNKNOWN") + '">' + esc(v || "–") + "</span>";
+
+    function renderList(rows, stats) {
+      if (!Array.isArray(rows) || rows.length === 0) { $("listPanel").innerHTML = '<p class="note">No appeals stored yet.</p>'; return; }
+      const s = stats && typeof stats === "object" ? '<p class="note stats">Total ' + esc(stats.total) +
+        " · UPHELD " + esc(stats.UPHELD) + " · DENIED " + esc(stats.DENIED) + " · NEEDS_HUMAN " + esc(stats.NEEDS_HUMAN) +
+        " · open " + esc(stats.OPEN) + " · withdrawn " + esc(stats.WITHDRAWN) + "</p>" : "";
+      $("listPanel").innerHTML = s + "<table><thead><tr><th>Appeal ID</th><th>Program</th><th>Status</th><th>Round</th><th>Verdict</th><th>Reason</th></tr></thead><tbody>" +
+        rows.map((r) => "<tr class='clickable' data-id='" + esc(r.appeal_id) + "'><td><code>" + esc(r.appeal_id) + "</code></td><td>" + esc(r.program_name) +
+          "</td><td>" + esc(r.status) + "</td><td>" + esc(r.round) + "</td><td>" + pill(r.verdict || (r.status === "WITHDRAWN" ? "WITHDRAWN" : "NOT_JUDGED")) +
+          "</td><td><code>" + esc(r.reason_code) + "</code></td></tr>").join("") + "</tbody></table>";
+      for (const tr of $("listPanel").querySelectorAll("tr.clickable")) {
+        tr.onclick = () => { $("appealId").value = tr.dataset.id; $("read").click(); };
+      }
+    }
+
+    function renderAppeal(v) {
+      if (!v || typeof v !== "object") { showInfo("<pre>" + esc(JSON.stringify(v)) + "</pre>"); return; }
+      const judged = v.status === "JUDGED" || (v.round > 0 && v.verdict);
+      const verdict = v.status === "WITHDRAWN" ? "WITHDRAWN" : (v.verdict || "NOT_JUDGED");
+      const rules = Array.isArray(v.rules) ? v.rules : [];
+      const ruleRows = rules.map((r) => {
+        const pages = (r.pages || []).map((p) => "<div class='note'>page " + esc(p.page) + ": " + pill(p.ownership) + " " + pill(p.stance) +
+          (p.quote ? " <span class='quote'>“" + esc(p.quote) + "”</span>" : "") + "</div>").join("");
+        const conflict = (r.conflict || []).length ? "<div class='note'><strong>Conflicting pages:</strong>" + r.conflict.map((c) =>
+          "<div>page " + esc(c.page) + " " + pill(c.stance) + (c.quote ? " <span class='quote'>“" + esc(c.quote) + "”</span>" : "") + "</div>").join("") + "</div>" : "";
+        return "<tr><td>" + esc(r.index) + "</td><td>" + esc(r.rule) +
+          (r.rules_quote ? "<div class='quote note'>rules: “" + esc(r.rules_quote) + "”</div>" : "") + "</td><td>" + esc(r.stated_in_rules) +
+          "</td><td>" + pill(r.status) + conflict + pages + "</td></tr>";
+      }).join("");
+      const ev = v.evidence || {};
+      const page = (p, label) => p ? "<tr><td>" + label + "</td><td><code>" + esc(p.url) + "</code></td><td>" + esc(p.status) + "</td><td>" +
+        (p.ownership ? pill(p.ownership) + " <span class='note'>" + esc(p.ownership_basis || "") + "</span>" : "–") + "</td><td>" + esc(p.http_status) +
+        "</td><td>" + esc(p.text_chars) + "</td><td><code>" + esc((p.content_sha256 || "").slice(0, 16)) + "</code></td></tr>" : "";
+      const hist = Array.isArray(v.history) ? v.history : [];
+      showInfo(
+        '<div><span class="badge ' + esc(verdict) + '">' + esc(verdict === "NOT_JUDGED" ? "NOT JUDGED YET" : verdict.replace("_", " ")) + "</span> " +
+        "<span class='note'>reason: <code>" + esc(v.reason_code || "") + "</code> · appeal <code>" + esc(v.appeal_id || "") + "</code> · status " + esc(v.status) + " · round " + esc(v.round) + "</span></div>" +
+        (v.reason ? "<p>" + esc(v.reason) + "</p>" : "") +
+        "<dl>" +
+        "<dt>Program</dt><dd>" + esc(v.program_name) + "</dd>" +
+        "<dt>Published rules</dt><dd><code>" + esc(v.rules_url) + "</code></dd>" +
+        "<dt>Appellant's claim</dt><dd>" + esc(v.claim) + "</dd>" +
+        "<dt>Declared identity</dt><dd>" + esc(v.identity_kind || "–") + " <code>" + esc(v.identity_value || "") + "</code></dd>" +
+        "<dt>Identity binding</dt><dd>" + (v.identity_binding ? esc(v.identity_binding.status) + " (" + esc(v.identity_binding.basis) + ")" + (v.identity_proof_url ? " proof: <code>" + esc(v.identity_proof_url) + "</code>" : "") : "not judged yet") + "</dd>" +
+        "<dt>Evidence URLs</dt><dd>" + (v.evidence_urls || []).map((u) => "<code>" + esc(u) + "</code>").join("<br>") + "</dd>" +
+        "<dt>Reopened</dt><dd>" + esc(v.reopen_count) + " of 1 allowed</dd>" +
+        "</dl>" +
+        (judged && ruleRows ? "<h3>Per-rule result</h3><table><thead><tr><th>#</th><th>Rule</th><th>On rules page</th><th>Result, ownership and per-page stance</th></tr></thead><tbody>" + ruleRows + "</tbody></table>" : "") +
+        (hist.length ? "<h3>Appeal history</h3><table><thead><tr><th>Round</th><th>Verdict</th><th>Reason</th><th>Evidence used</th></tr></thead><tbody>" +
+          hist.map((h) => "<tr><td>" + esc(h.round) + "</td><td>" + pill(h.verdict) + "</td><td><code>" + esc(h.reason_code) + "</code></td><td>" +
+          (h.evidence_urls || []).map((u) => "<code>" + esc(u) + "</code>").join("<br>") + "</td></tr>").join("") + "</tbody></table>" : "") +
+        (ev.rules_page ? "<h3>Pages read by validators</h3><table><thead><tr><th>Page</th><th>URL</th><th>Status</th><th>Ownership</th><th>HTTP</th><th>Chars</th><th>SHA-256</th></tr></thead><tbody>" +
+          page(ev.rules_page, "rules") + (ev.evidence_pages || []).map((p, i) => page(p, "evidence " + (i + 1))).join("") + "</tbody></table>" : "")
+      );
+    }
+
+    $("list").onclick = () => guarded(async () => {
+      const rows = parseView(await readMethod("list_appeals", []));
+      let stats = null;
+      try { stats = parseView(await readMethod("get_stats", [])); } catch (e) { stats = null; }
+      setRaw({ appeals: rows, stats });
+      renderList(rows, stats);
+      showInfo('<span class="note">Pick an appeal in the table, or enter an ID below and click <strong>Read appeal</strong>.</span>');
+    });
+    $("read").onclick = () => guarded(async () => {
+      const v = parseView(await readMethod("get_appeal", [appealId()]));
+      setRaw(v);
+      renderAppeal(v);
+    });
+    $("preset").onchange = () => { if ($("preset").value) $("appealId").value = $("preset").value; };
+    $("address").oninput = updateLinks;
+
+    const params = new URLSearchParams(location.search);
+    const cfg = (window.APPEAL_CONFIG || {});
+    if (params.get("address")) { $("address").value = params.get("address"); updateLinks(); }
+    else if (/^0x[0-9a-fA-F]{40}$/.test(cfg.address || "")) {
+      $("address").value = cfg.address; updateLinks();
+      $("configNote").textContent = "Default address from config.js" + (cfg.deployedOn ? " (deployed " + cfg.deployedOn + ")" : "") + ". Studionet is a temporary network and may be reset.";
+    } else {
+      $("configNote").textContent = "No live contract is configured in config.js yet. Paste an address, or open this page with ?address=0x….";
+    }
+    if (params.get("appeal")) $("appealId").value = params.get("appeal");
+    if (params.get("appeal")) setTimeout(() => $("read").click(), 300);
+  </script>
+</body>
+</html>
