@@ -1,0 +1,96 @@
+{
+ "evidence": {
+  "evidence_pages": [
+   {
+    "content_sha256": "288e547f3ecc3e4e111a87e4e6f51b985c16b182eb87f3e0fae850cf710fa870",
+    "excerpt": "GitHub - combaicz-crypto/lookalike-registry: Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that checks whether a URL is a project's official site or a look-alike (MIT) · GitHub Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that chec",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "OWNED",
+    "ownership_basis": "URL",
+    "status": "OK",
+    "text_chars": 10316,
+    "url": "https://github.com/combaicz-crypto/lookalike-registry"
+   }
+  ],
+  "format": "appeal-evidence-v2",
+  "rules_page": {
+   "content_sha256": "02b1b0a9f6ce770891ca43617e6f384c280abfe722fd53df26de57de88e6d0ff",
+   "excerpt": "Testnet Bradbury Hackathon Build on GenLayer Testnet Bradbury. Compete for prizes and Builder Points by shipping AI-native applications and Intelligent Contracts. TESTNET BRADBURY Hackathon March 20th - April 3rd The first testnet where AI directly participates in blockchain cons",
+   "fetch_mode": "get",
+   "http_status": 200,
+   "status": "OK",
+   "text_chars": 3815,
+   "url": "https://portal.genlayer.foundation/hackathon"
+  }
+ },
+ "identity_binding": {
+  "appellant": "0x7b846521c3d6291962f1fc46268c43454f52a59b",
+  "basis": "PROOF",
+  "proof_sha256": "2f1aea8263f6c3f945bbc361f1d7b6c7a17cc19e98e178988458535b02792701",
+  "proof_status": "OK",
+  "proof_url": "https://gist.github.com/combaicz-crypto/267284abb78c20ef637f33e459d250ff",
+  "status": "BOUND"
+ },
+ "llm_used": true,
+ "reason": "Every rule is confirmed on the published rules page and evidence tied to the appellant's identity shows each one is satisfied.",
+ "reason_code": "ALL_RULES_MET",
+ "round": 1,
+ "rules": [
+  {
+   "conflict": [],
+   "conflict_owned_fails": false,
+   "evidence_quote": "GitHub - combaicz-crypto/lookalike-registry: Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that checks whether a URL is a project's official site or a look-alike (MIT) · GitHub",
+   "index": 1,
+   "not_owned_relevant_pages": [],
+   "pages": [
+    {
+     "ownership": "OWNED",
+     "page": 1,
+     "quote": "GitHub - combaicz-crypto/lookalike-registry: Official Domain / Lookalike Registry: a GenLayer Intelligent Contract that checks whether a URL is a project's official site or a look-alike (MIT) · GitHub",
+     "stance": "SUPPORTS"
+    }
+   ],
+   "rule": "Your project must include an Intelligent Contract.",
+   "rules_quote": "Your project must include an Intelligent Contract with: Optimistic Democracy consensus Equivalence Principle",
+   "stated_in_rules": "YES",
+   "status": "MET",
+   "unclear_ownership_pages": []
+  }
+ ],
+ "verdict": "UPHELD",
+ "appeal_id": "demo-github-bound",
+ "program_name": "Testnet Bradbury Hackathon (official rules page)",
+ "rules_url": "https://portal.genlayer.foundation/hackathon",
+ "claim": "Demonstration appeal filed by the builder. My Lookalike Registry is an Intelligent Contract in my public GitHub repository.",
+ "identity_kind": "GITHUB",
+ "identity_value": "combaicz-crypto",
+ "identity_proof_url": "https://gist.github.com/combaicz-crypto/267284abb78c20ef637f33e459d250ff",
+ "rules_submitted": [
+  "Your project must include an Intelligent Contract."
+ ],
+ "evidence_urls": [
+  "https://github.com/combaicz-crypto/lookalike-registry"
+ ],
+ "status": "JUDGED",
+ "reopen_count": 0,
+ "appellant": "0x7B846521c3D6291962F1fC46268c43454f52a59B",
+ "history": [
+  {
+   "round": 1,
+   "verdict": "UPHELD",
+   "reason_code": "ALL_RULES_MET",
+   "reason": "Every rule is confirmed on the published rules page and evidence tied to the appellant's identity shows each one is satisfied.",
+   "evidence_urls": [
+    "https://github.com/combaicz-crypto/lookalike-registry"
+   ],
+   "rules": [
+    {
+     "index": 1,
+     "stated_in_rules": "YES",
+     "status": "MET"
+    }
+   ]
+  }
+ ]
+}

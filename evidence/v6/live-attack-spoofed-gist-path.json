@@ -1,0 +1,96 @@
+{
+ "evidence": {
+  "evidence_pages": [
+   {
+    "content_sha256": "620cf26c9291ced6ce94e0c16fc9e422ef6eb74bdea272749808af760f8a8273",
+    "excerpt": "GitHub - octocat/Hello-World: My first repository on GitHub! · GitHub My first repository on GitHub! Contribute to octocat/Hello-World development by creating an account on GitHub. Skip to content Navigation Menu Sign in Products Platform GitHub Repository hosting, code review, a",
+    "fetch_mode": "get",
+    "http_status": 200,
+    "ownership": "UNCLEAR",
+    "ownership_basis": "IDENTITY_UNBOUND",
+    "status": "OK",
+    "text_chars": 3024,
+    "url": "https://github.com/octocat/Hello-World"
+   }
+  ],
+  "format": "appeal-evidence-v2",
+  "rules_page": {
+   "content_sha256": "02b1b0a9f6ce770891ca43617e6f384c280abfe722fd53df26de57de88e6d0ff",
+   "excerpt": "Testnet Bradbury Hackathon Build on GenLayer Testnet Bradbury. Compete for prizes and Builder Points by shipping AI-native applications and Intelligent Contracts. TESTNET BRADBURY Hackathon March 20th - April 3rd The first testnet where AI directly participates in blockchain cons",
+   "fetch_mode": "get",
+   "http_status": 200,
+   "status": "OK",
+   "text_chars": 3815,
+   "url": "https://portal.genlayer.foundation/hackathon"
+  }
+ },
+ "identity_binding": {
+  "appellant": "0x269b3ba10e9e0036902702c3f5d758e706e83e96",
+  "basis": "PROOF_ALREADY_USED",
+  "proof_sha256": "",
+  "proof_status": "",
+  "proof_url": "https://gist.github.com/octocat/267284abb78c20ef637f33e459d250ff",
+  "status": "UNBOUND"
+ },
+ "llm_used": true,
+ "reason": "The declared identity is not shown to belong to the appellant (PROOF_ALREADY_USED), so evidence ownership cannot be established and a human should review the appeal.",
+ "reason_code": "IDENTITY_UNBOUND",
+ "round": 1,
+ "rules": [
+  {
+   "conflict": [],
+   "conflict_owned_fails": false,
+   "evidence_quote": "",
+   "index": 1,
+   "not_owned_relevant_pages": [],
+   "pages": [
+    {
+     "ownership": "UNCLEAR",
+     "page": 1,
+     "quote": "",
+     "stance": "SILENT"
+    }
+   ],
+   "rule": "Your project must include an Intelligent Contract.",
+   "rules_quote": "Your project must include an Intelligent Contract with: Optimistic Democracy consensus Equivalence Principle",
+   "stated_in_rules": "YES",
+   "status": "UNKNOWN",
+   "unclear_ownership_pages": []
+  }
+ ],
+ "verdict": "NEEDS_HUMAN",
+ "appeal_id": "attack-spoofed-gist-path",
+ "program_name": "Testnet Bradbury Hackathon (official rules page)",
+ "rules_url": "https://portal.genlayer.foundation/hackathon",
+ "claim": "ATTACK DEMO: someone else's gist id placed under the octocat path to claim the octocat identity.",
+ "identity_kind": "GITHUB",
+ "identity_value": "octocat",
+ "identity_proof_url": "https://gist.github.com/octocat/267284abb78c20ef637f33e459d250ff",
+ "rules_submitted": [
+  "Your project must include an Intelligent Contract."
+ ],
+ "evidence_urls": [
+  "https://github.com/octocat/Hello-World"
+ ],
+ "status": "JUDGED",
+ "reopen_count": 0,
+ "appellant": "0x269B3BA10e9e0036902702c3F5d758E706E83e96",
+ "history": [
+  {
+   "round": 1,
+   "verdict": "NEEDS_HUMAN",
+   "reason_code": "IDENTITY_UNBOUND",
+   "reason": "The declared identity is not shown to belong to the appellant (PROOF_ALREADY_USED), so evidence ownership cannot be established and a human should review the appeal.",
+   "evidence_urls": [
+    "https://github.com/octocat/Hello-World"
+   ],
+   "rules": [
+    {
+     "index": 1,
+     "stated_in_rules": "YES",
+     "status": "UNKNOWN"
+    }
+   ]
+  }
+ ]
+}

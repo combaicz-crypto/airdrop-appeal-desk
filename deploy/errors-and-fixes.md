@@ -20,3 +20,11 @@ Carried over from Lookalike Registry: deploy needs explicit fees (`estimateTrans
 
 | 15 Dec v4 | contribution-types API HTTP 503 maintenance_mode for the whole run | used official hackathon pages, Points Terms and a third-party boilerplate README |
 | 15 Dec v4 | no live CONFLICT: owned deploy source is silent on license; GitHub identity unbound without a published proof | documented as a remaining weakness |
+
+
+## v5 → v6: URL path owner is not the content author (reviewer rejection, 17 Dec 2026)
+
+- **Error:** identity proof accepted any page under `github.com/<handle>/…` or `gist.github.com/<handle>/…` whose text contained the filer's wallet and appeal id. An attacker-authored issue in the victim's repository (or a comment on the victim's gist, or `x.com/<victim>/status/<attacker post id>`) bound the victim's identity → BOUND / UPHELD.
+- **Fix (verified by 85 adversarial tests and live on Studionet):** gist-only proof, strict ASCII fullmatch URL, contract-built `gist.githubusercontent.com/<handle>/<id>/raw` (GitHub returns 404 for a wrong owner; owner-only edits; no comments), whole-line fields for handle, appeal id and filing wallet (= on-chain sender), one proof per appeal, proof never sent to the LLM, third-party-writable GitHub URLs never OWNED evidence.
+- **Why not the GitHub REST API (`api.github.com/.../issues/<n>` user.login):** unauthenticated limit is 60 requests/hour per IP and shared egress IPs were already at 0 remaining during this work (HTTP 403). Validators on different IPs would disagree. The raw gist URL gives the same platform guarantee without rate limits. Issues are also unsafe because repository maintainers can edit other users' issue bodies.
+- **Estimate reverts = input rejection:** a malformed proof URL makes `estimateTransactionFeesForWrite` fail with "Missing or invalid parameters"; nothing is sent.

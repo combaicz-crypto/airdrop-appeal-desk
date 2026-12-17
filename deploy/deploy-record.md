@@ -113,3 +113,26 @@ No transaction was re-sent. Stored: evidence/v5/.
 - Result: UPHELD / ALL_RULES_MET; binding BOUND (PROOF); repo page OWNED (URL), SUPPORTS.
 - The first two judge attempts failed during fee estimation (GenVM internal error) before anything was sent; the appeal stayed OPEN, and the third attempt was sent once.
 - Totals on v5: 9 appeals, 2 UPHELD, 2 DENIED, 5 NEEDS_HUMAN.
+
+## Public release (15 Dec 2026, owner approved 15:19)
+
+- Repository: https://github.com/combaicz-crypto/airdrop-appeal-desk (public), from the allowlist export submission/public-allowlist.txt (37 files: contract, tests, UI, README, deploy record, errors and fixes, demo contracts, v5 live evidence, CI and Pages workflows). No submission drafts, keys or private notes.
+- Secret scan: clean. The public-mode scanner flags every 64-hex string; all flagged values were checked by hand and are public transaction hashes or content_sha256 page hashes, allowed per file with --allow-hex-in.
+- Pages: https://combaicz-crypto.github.io/airdrop-appeal-desk/ (HTTP 200). The first Pages run failed because the artifact was not found; a rerun succeeded. CI is green.
+- Live Pages check: config.js address 0x786630953245947C3aF4Cf984DEdc584487E80D5; 9 appeals listed (2 UPHELD, 2 DENIED, 5 NEEDS_HUMAN); demo-github-bound shows BOUND (PROOF).
+
+
+## v6: platform-verified GitHub binding (17 Dec 2026, after reviewer rejection)
+
+Reviewer rejection of v5: a filer could declare another handle and use an issue they authored in that handle's public repository as proof; v5 recorded BOUND / UPHELD. v6 accepts only a gist proof, fetches the owner-enforced raw URL built by the contract, requires handle + appeal id + filing wallet (= on-chain sender) as whole lines, blocks proof reuse, and no longer treats issues / PRs / discussions / wiki / SHA refs / gist HTML as OWNED evidence. Tests: 168 passed (85 adversarial).
+
+| Item | Address / tx |
+| --- | --- |
+| **v6 (current)** | 0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83, deploy tx 0xebdc65301bacb86093dbc4f2979561806e8a592077857d3a5aa3b8e3b270ad98 (throwaway 0x7B84…a59B) |
+| demo-github-bound | file 0x1c70d42161c76fa98eacddd62fc55211b9e577a40b15df1911b9573ca6f39e08, judge 0x2468f75d4658b35aa0c1e9d501a52ee4aa0aa3fe7d993e85535e91b4dc1e5d48 → UPHELD, BOUND (PROOF), FINALIZED |
+| attack-stolen-proof (filed by throwaway 0x269B…3e96) | file 0xe175e5621cd29451681e5e4176ce549f919db9d06aaa079c9550e08c367e0c94, judge 0xeadbcd408878a84e69d6bee3d2b73ef5956d4adf7c8948f4d2621b7f54af51f1 → NEEDS_HUMAN, UNBOUND (PROOF_ALREADY_USED) |
+| attack-spoofed-gist-path (0x269B…) | file 0x2c9cb7a8368cee1c371cd16b42dfd7e729c49aea61db851b799b14934c0a6d51, judge 0xd547887afd7bad33e38bb7b78dcc67f5437eebe924f2ad570f6362764bbdf62b → NEEDS_HUMAN, UNBOUND (PROOF_ALREADY_USED) |
+| attack-gist-not-owned (0x269B…) | file 0xbcb6f16a4e4ad96b1ad71b9b71fb67af32491f0aa860168f439884842440ed4e, judge 0x2dafc64ce849ed63dcd9ab85a0ba5168b690d903c3dd8a6ac14c7845bfe4be74 → NEEDS_HUMAN, UNBOUND (PROOF_NOT_FOUND_FOR_IDENTITY, GitHub 404) |
+| filing-time rejections (estimate only, nothing sent) | issue, PR, issue comment in octocat/Hello-World; gist.github.com.evil.com; api.github.com.evil.com; ../ traversal; X post → all reverted at the input check; control (well-formed gist URL) passed |
+
+The existing demonstration gist was reused unchanged (no new public posts). Judges were sent from the 0x7B84 throwaway (anyone may call judge_appeal; the binding is always checked against the filer).

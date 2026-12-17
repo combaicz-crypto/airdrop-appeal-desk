@@ -72,17 +72,25 @@
   </div>
   <div id="listPanel"></div>
 
-  <label for="preset">Documented demo appeal (fills the appeal ID)</label>
+  <label for="preset">Documented demo appeal (fills the appeal ID and its contract address)</label>
   <select id="preset">
     <option value="">— custom —</option>
-    <option value="demo-upheld-ic">demo-upheld-ic: Bradbury rule, own deploy tx, wallet bound (UPHELD)</option>
-    <option value="demo-denied-license">demo-denied-license: third-party MIT rule, own GPL demo contract (DENIED)</option>
-    <option value="demo-conflict-owned">demo-conflict-owned: third-party MIT rule, own MIT vs own GPL demo contracts, CONFLICT (NEEDS_HUMAN)</option>
-    <option value="demo-not-owned-3p">demo-not-owned-3p: only a deploy tx from another Studionet account (NEEDS_HUMAN / EVIDENCE_NOT_OWNED)</option>
-    <option value="demo-age">demo-age: age rule cannot be shown by public pages (NEEDS_HUMAN)</option>
-    <option value="demo-github-bound">demo-github-bound: GitHub identity bound by public demonstration gist (UPHELD)</option>
-    <option value="demo-github-unbound">demo-github-unbound: GitHub identity without proof (NEEDS_HUMAN / IDENTITY_UNBOUND)</option>
-    <option value="demo-denied-deadline">demo-denied-deadline: build deadline rule, own deploy after the deadline (DENIED, weak quote)</option>
+    <optgroup label="v6 contract (current: platform-verified GitHub binding)">
+      <option value="demo-github-bound" data-address="0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83">demo-github-bound: own gist proves handle + filing wallet + appeal id (BOUND, UPHELD)</option>
+      <option value="attack-stolen-proof" data-address="0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83">attack-stolen-proof: another wallet replays that gist (UNBOUND / PROOF_ALREADY_USED)</option>
+      <option value="attack-gist-not-owned" data-address="0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83">attack-gist-not-owned: someone else's gist under the octocat path (UNBOUND / PROOF_NOT_FOUND_FOR_IDENTITY)</option>
+      <option value="attack-spoofed-gist-path" data-address="0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83">attack-spoofed-gist-path: used gist id under the octocat path (UNBOUND)</option>
+    </optgroup>
+    <optgroup label="v5 contract (verdict logic demos; GitHub binding there is superseded)">
+      <option value="demo-upheld-ic" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-upheld-ic: Bradbury rule, own deploy tx, wallet bound (UPHELD)</option>
+      <option value="demo-denied-license" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-denied-license: third-party MIT rule, own GPL demo contract (DENIED)</option>
+      <option value="demo-conflict-owned" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-conflict-owned: third-party MIT rule, own MIT vs own GPL demo contracts, CONFLICT (NEEDS_HUMAN)</option>
+      <option value="demo-not-owned-3p" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-not-owned-3p: only a deploy tx from another Studionet account (NEEDS_HUMAN / EVIDENCE_NOT_OWNED)</option>
+      <option value="demo-age" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-age: age rule cannot be shown by public pages (NEEDS_HUMAN)</option>
+      <option value="demo-github-bound" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-github-bound: GitHub identity bound by public demonstration gist (UPHELD)</option>
+      <option value="demo-github-unbound" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-github-unbound: GitHub identity without proof (NEEDS_HUMAN / IDENTITY_UNBOUND)</option>
+      <option value="demo-denied-deadline" data-address="0x786630953245947C3aF4Cf984DEdc584487E80D5">demo-denied-deadline: build deadline rule, own deploy after the deadline (DENIED, weak quote)</option>
+    </optgroup>
   </select>
   <label for="appealId">Appeal ID (letters, digits, <code>. _ -</code>, max 64)</label>
   <input id="appealId" placeholder="gl-upheld" autocomplete="off" />
@@ -245,7 +253,11 @@
       setRaw(v);
       renderAppeal(v);
     });
-    $("preset").onchange = () => { if ($("preset").value) $("appealId").value = $("preset").value; };
+    $("preset").onchange = () => {
+      const opt = $("preset").selectedOptions[0];
+      if ($("preset").value) $("appealId").value = $("preset").value;
+      if (opt && opt.dataset.address) $("address").value = opt.dataset.address;
+    };
     $("address").oninput = updateLinks;
 
     const params = new URLSearchParams(location.search);

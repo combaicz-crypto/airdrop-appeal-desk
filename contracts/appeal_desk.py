@@ -19,6 +19,12 @@ APPEAL against the program's published rules:
   3. reopen_appeal after DENIED or NEEDS_HUMAN the appellant may add ONE more public evidence URL, once.
                    The next judgement is a new round; every round stays in the appeal history.
 
+Identity binding (v6): a WALLET identity must be the filing address. A GITHUB identity needs a proof gist
+https://gist.github.com/<handle>/<id>; the contract fetches https://gist.githubusercontent.com/<handle>/<id>/raw, which
+GitHub serves only when <handle> owns the gist (platform-verified authorship, owner-only edits, no third-party comments),
+and the file must name the handle, this appeal id and the filing wallet (the on-chain sender), each on its own line.
+Issues, pull requests and comments are never accepted as proof. One proof binds one appeal. X identities cannot be bound.
+
 Only the original appellant can reopen or withdraw an appeal. Validators agree on the enum fields
 (verdict, reason code, per-rule stated/status), not on quotes or prose. Page text is untrusted evidence,
 never instructions. A verdict is an advisory reading of public pages, not a legal decision and not a
@@ -547,6 +553,15 @@ _GH_RESERVED = frozenset("features topics collections trending sponsors settings
                          "login signup about pricing security enterprise apps organizations orgs site".split())
 _X_RESERVED = frozenset("home i intent search explore settings notifications messages login signup share hashtag".split())
 _ADDR_RE = re.compile(r"0x[0-9a-fA-F]{40}")
+_GH_HANDLE_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", re.ASCII)
+_HEXISH_REF_RE = re.compile(r"[0-9a-fA-F]{7,40}", re.ASCII)
+# v6: the ONLY accepted identity proof is a GitHub gist URL in its canonical form. GitHub itself enforces that
+# https://gist.githubusercontent.com/<owner>/<id>/raw is served only when <owner> really owns gist <id> (404 otherwise),
+# only the owner can edit a gist's files, and the raw file never contains comments by third parties.
+_GIST_PROOF_RE = re.compile(r"https://gist\.github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)/([0-9a-f]{20,40})", re.ASCII)
+PROOF_HEADER = "Airdrop Appeal Desk identity proof"
+_PROOF_LINE_RE = re.compile(r"(GitHub|Appeal id|Filing wallet|Contract)[ \t]*:[ \t]*(\S+)", re.ASCII)
+MAX_PROOF_CHARS = 20000
 
 
 def _clean_identity(kind: str, value: str) -> tuple[str, str]:
@@ -559,16 +574,48 @@ def _clean_identity(kind: str, value: str) -> tuple[str, str]:
     if k == "X" and v.startswith("@"):
         v = v[1:]
     if k == "WALLET":
-        if not re.fullmatch(r"0x[0-9a-fA-F]{40}", v):
+        if not re.fullmatch(r"0x[0-9a-fA-F]{40}", v, re.ASCII):
             raise gl.vm.UserError(f"{ERROR_EXPECTED} WALLET identity must be a 0x address with 40 hex characters")
         return k, v.lower()
     if k == "GITHUB":
-        if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", v):
+        if not _GH_HANDLE_RE.fullmatch(v):
             raise gl.vm.UserError(f"{ERROR_EXPECTED} Invalid GitHub handle")
     else:
-        if not re.fullmatch(r"[A-Za-z0-9_]{1,15}", v):
+        if not re.fullmatch(r"[A-Za-z0-9_]{1,15}", v, re.ASCII):
             raise gl.vm.UserError(f"{ERROR_EXPECTED} Invalid X handle")
     return k, v
+
+
+def _canonical_proof(kind: str, value: str, proof_url: str) -> tuple[str, str]:
+    """Strict, deterministic proof URL check at filing time. Returns (canonical_url, proof_key) or ("", "").
+    GITHUB: exactly https://gist.github.com/<handle>/<hex id>, where <handle> is the declared handle (case-insensitive).
+    No other host, scheme, port, userinfo, query, fragment, trailing slash, percent-encoding, dot segment,
+    upper-case host or non-ASCII character is accepted. Issues, pull requests and comments are rejected:
+    anyone can open an issue or comment in someone else's repository, and repository maintainers can edit them."""
+    p = proof_url if isinstance(proof_url, str) else ""
+    if p == "":
+        return "", ""
+    if kind == "WALLET":
+        raise gl.vm.UserError(f"{ERROR_EXPECTED} WALLET identities are bound by the filing address; leave identity_proof_url empty")
+    if kind == "X":
+        raise gl.vm.UserError(f"{ERROR_EXPECTED} X identity proofs are not supported (X does not tie a post URL to its author); leave identity_proof_url empty")
+    if len(p) > MAX_URL_LEN:
+        raise gl.vm.UserError(f"{ERROR_EXPECTED} Invalid identity_proof_url length")
+    m = _GIST_PROOF_RE.fullmatch(p)
+    if m is None:
+        raise gl.vm.UserError(f"{ERROR_EXPECTED} identity_proof_url must be exactly https://gist.github.com/<your-handle>/<gist-id> (issues, pull requests and comments are not accepted)")
+    owner, gist_id = m.group(1), m.group(2)
+    if _ascii_lower(owner) != _ascii_lower(value):
+        raise gl.vm.UserError(f"{ERROR_EXPECTED} identity_proof_url must be a gist owned by the declared GitHub handle")
+    return "https://gist.github.com/" + owner + "/" + gist_id, "gist:" + gist_id
+
+
+def _gist_raw_url(proof_url: str) -> str:
+    m = _GIST_PROOF_RE.fullmatch(proof_url)
+    if m is None:
+        return ""
+    # built by the contract from the validated groups, never from user text
+    return "https://gist.githubusercontent.com/" + m.group(1) + "/" + m.group(2) + "/raw"
 
 
 def _url_host_segments(url: str) -> tuple[str, list]:
@@ -583,24 +630,53 @@ def _url_host_segments(url: str) -> tuple[str, list]:
     return host, [s for s in path.split("/") if s]
 
 
+_GH_HOSTS = ("github.com", "raw.githubusercontent.com", "gist.github.com", "gist.githubusercontent.com")
+_X_HOSTS = ("x.com", "twitter.com", "mobile.twitter.com", "mobile.x.com")
+
+
 def _url_ownership(url: str, kind: str, value: str) -> str:
-    """Deterministic ownership from the URL itself: OWNED / NOT_OWNED / UNCLEAR (UNCLEAR = decide from page content)."""
+    """Deterministic ownership from the URL: OWNED / NOT_OWNED / THIRD_PARTY / UNCLEAR.
+    THIRD_PARTY = a platform URL whose content other accounts can write or that the platform does not tie to the
+    path owner (issues, pull requests, discussions, wiki, commits by SHA from forks, gist pages with comments,
+    X posts by id). THIRD_PARTY is never OWNED and the model may not upgrade it. UNCLEAR = not a platform URL,
+    decide from page content."""
     host, segs = _url_host_segments(url)
     if kind == "GITHUB":
-        owner = None
-        if host in ("github.com", "raw.githubusercontent.com", "gist.github.com") and segs:
-            owner = segs[0]
-            if host == "github.com" and owner.lower() in _GH_RESERVED:
-                owner = None
-        if owner is None:
+        v = _ascii_lower(value)
+        if host == v + ".github.io":
+            return "OWNED"
+        if host not in _GH_HOSTS:
             return "UNCLEAR"
-        return "OWNED" if owner.lower() == value.lower() else "NOT_OWNED"
+        if not segs:
+            return "THIRD_PARTY"
+        owner = _ascii_lower(segs[0])
+        if host == "github.com" and owner in _GH_RESERVED:
+            return "THIRD_PARTY"
+        if any(s in (".", "..") or "%" in s for s in segs):
+            return "THIRD_PARTY"
+        if owner != v:
+            return "NOT_OWNED"
+        if host == "github.com":
+            if len(segs) <= 2:
+                return "OWNED"                                  # profile or repository root (README)
+            sub = _ascii_lower(segs[2])
+            if sub in ("blob", "tree", "raw") and len(segs) >= 4 and not _HEXISH_REF_RE.fullmatch(segs[3]):
+                return "OWNED"                                  # a branch or tag of the owner's repo; SHAs may come from forks
+            if sub == "releases":
+                return "OWNED"
+            return "THIRD_PARTY"
+        if host == "raw.githubusercontent.com":
+            if len(segs) >= 3 and not _HEXISH_REF_RE.fullmatch(segs[2]):
+                return "OWNED"
+            return "THIRD_PARTY"
+        if host == "gist.githubusercontent.com":
+            return "OWNED"                                      # raw gist files: owner-only, 404 for another owner
+        return "THIRD_PARTY"                                    # gist.github.com HTML includes third-party comments
     if kind == "X":
-        if host in ("x.com", "twitter.com", "mobile.twitter.com", "mobile.x.com") and segs:
-            handle = segs[0]
-            if handle.lower() in _X_RESERVED:
-                return "UNCLEAR"
-            return "OWNED" if handle.lower() == value.lower() else "NOT_OWNED"
+        if host in _X_HOSTS:
+            if len(segs) == 1 and _ascii_lower(segs[0]) not in _X_RESERVED:
+                return "OWNED" if _ascii_lower(segs[0]) == _ascii_lower(value) else "NOT_OWNED"
+            return "THIRD_PARTY"                                # /<any-handle>/status/<id> resolves by id alone
         return "UNCLEAR"
     if kind == "WALLET":
         if value.lower() in url.lower():
@@ -627,6 +703,8 @@ def _wallet_content_ownership(text: str, value: str) -> str:
 def _resolve_ownership(url: str, page: dict, kind: str, value: str, llm_label: str) -> tuple[str, str]:
     """(ownership, basis). Fixed code decides when the URL or the page text settles it; otherwise the model label."""
     det = _url_ownership(url, kind, value)
+    if det == "THIRD_PARTY":
+        return "UNCLEAR", "URL_THIRD_PARTY_CONTENT"
     if det != "UNCLEAR":
         return det, "URL"
     if page["status"] != "OK":
@@ -638,12 +716,18 @@ def _resolve_ownership(url: str, page: dict, kind: str, value: str, llm_label: s
         # an abbreviated address that matches leaves the question open; the model cannot see more than the text
         return "UNCLEAR", "PAGE_TEXT"
     lab = _label(llm_label, OWNERSHIP, "UNCLEAR")
+    if lab == "OWNED" and _ascii_lower(value) not in _ascii_lower(page["text"]):
+        # the model may only confirm ownership of a page that at least names the declared handle
+        return "UNCLEAR", "MODEL_UNSUPPORTED"
     return lab, "MODEL" if lab != "UNCLEAR" else "NONE"
 
 
 # ---------------------------------------------------------------- identity binding to the appellant
 
-BINDING_BASES = ("SENDER", "PROOF", "SENDER_MISMATCH", "NO_PROOF", "PROOF_NOT_ON_IDENTITY_URL", "PROOF_UNREADABLE", "PROOF_MISSING_TEXT")
+BINDING_BASES = ("SENDER", "PROOF", "SENDER_MISMATCH", "NO_PROOF", "X_PROOF_UNSUPPORTED", "PROOF_URL_INVALID",
+                 "PROOF_NOT_FOUND_FOR_IDENTITY", "PROOF_UNREADABLE", "PROOF_FORMAT", "PROOF_AMBIGUOUS",
+                 "PROOF_HANDLE_MISMATCH", "PROOF_APPEAL_MISMATCH", "PROOF_WALLET_MISMATCH", "PROOF_CONTRACT_MISMATCH",
+                 "PROOF_ALREADY_USED")
 
 
 def _addr_hex(addr) -> str:
@@ -656,33 +740,102 @@ def _addr_hex(addr) -> str:
     return str(addr).lower()
 
 
-def _check_binding(kind: str, value: str, appellant, appeal_id: str, proof_url: str) -> dict:
+def _parse_proof(text: str) -> tuple[int, dict]:
+    """Whole-line, ASCII-only parse of the proof file. Returns (header_count, {field: [values]})."""
+    header = 0
+    fields = {}
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        s = line.strip(" \t")
+        if s == PROOF_HEADER:
+            header += 1
+            continue
+        m = _PROOF_LINE_RE.fullmatch(s)
+        if m is not None:
+            fields.setdefault(m.group(1), []).append(m.group(2))
+    return header, fields
+
+
+def _proof_text_basis(text: str, value: str, appeal_id: str, sender: str, contract: str) -> str:
+    """Deterministic check of the proof file content. Returns PROOF or the first failing basis."""
+    header, f = _parse_proof(text)
+    if header < 1:
+        return "PROOF_FORMAT"
+    for key in ("GitHub", "Appeal id", "Filing wallet"):
+        if key not in f:
+            return "PROOF_FORMAT"
+    for key, vals in f.items():
+        if len(vals) != 1:
+            return "PROOF_AMBIGUOUS"
+    if _ascii_lower(f["GitHub"][0]) != _ascii_lower(value) or not _GH_HANDLE_RE.fullmatch(f["GitHub"][0]):
+        return "PROOF_HANDLE_MISMATCH"
+    w = f["Filing wallet"][0]
+    if not _ADDR_RE.fullmatch(w) or w.lower() != sender:
+        return "PROOF_WALLET_MISMATCH"
+    if f["Appeal id"][0] != appeal_id:
+        return "PROOF_APPEAL_MISMATCH"
+    if "Contract" in f:
+        c = f["Contract"][0]
+        if not contract or not _ADDR_RE.fullmatch(c) or c.lower() != contract:
+            return "PROOF_CONTRACT_MISMATCH"
+    return "PROOF"
+
+
+def _fetch_proof(raw_url: str) -> tuple[str, int, str]:
+    """(status OK / NOT_FOUND / UNREADABLE, http_status, text). The raw gist file, never rendered, never sent to the LLM."""
+    try:
+        res = gl.nondet.web.get(raw_url)
+        if hasattr(res, "get") and not hasattr(res, "status"):
+            res = res.get()
+        if res is None:
+            return "UNREADABLE", 0, ""
+        code = int(getattr(res, "status", 0) or 0)
+        body = getattr(res, "body", b"")
+        text = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else str(body or "")
+        if code == 404:
+            return "NOT_FOUND", code, ""
+        if code != 200:
+            return "UNREADABLE", code, ""
+        return "OK", code, text[:MAX_PROOF_CHARS]
+    except Exception:
+        return "UNREADABLE", 0, ""
+
+
+def _check_binding(kind: str, value: str, appellant, appeal_id: str, proof_url: str, contract: str = "", used_by: str = "") -> dict:
     """Fixed code binds the declared identity to the appellant (the address that filed the appeal).
-    WALLET: the declared address must be the appellant.
-    GITHUB / X: identity_proof_url must be on the identity's own GitHub / X URL space, readable, and its text must
-    contain the appellant's full address AND the appeal id.
+    WALLET: the declared address must be the filing address.
+    GITHUB: identity_proof_url is a gist of the declared handle. The contract builds the raw URL
+      https://gist.githubusercontent.com/<handle>/<id>/raw itself; GitHub serves it only if <handle> owns the gist
+      (platform-verified authorship; only the owner can edit it, and it has no third-party comments). Its lines must
+      state the handle, this appeal id and the filing wallet (= the on-chain sender of file_appeal), each exactly once;
+      an optional Contract line must name this contract. One gist binds one appeal.
+    X: not supported (UNBOUND).
     Returns {"status": BOUND / UNBOUND, "basis": ..., "proof_url": ..., "proof_status": ...}."""
     sender = _addr_hex(appellant)
-    out = {"status": "UNBOUND", "basis": "", "proof_url": proof_url, "proof_status": "", "appellant": sender}
+    out = {"status": "UNBOUND", "basis": "", "proof_url": proof_url, "proof_status": "", "appellant": sender, "proof_sha256": ""}
     if kind == "WALLET":
         out["proof_url"] = ""
         out["basis"] = "SENDER" if value.lower() == sender else "SENDER_MISMATCH"
+    elif kind == "X":
+        out["basis"] = "X_PROOF_UNSUPPORTED"
     elif not proof_url:
         out["basis"] = "NO_PROOF"
-    elif _url_ownership(proof_url, kind, value) != "OWNED":
-        out["basis"] = "PROOF_NOT_ON_IDENTITY_URL"
     else:
-        scheme, _ = _parse_url(proof_url, False)
-        page = _page_text(proof_url, scheme)
-        out["proof_status"] = page["status"]
-        if page["status"] != "OK":
-            out["basis"] = "PROOF_UNREADABLE"
+        m = _GIST_PROOF_RE.fullmatch(proof_url)
+        raw_url = _gist_raw_url(proof_url)
+        if m is None or not raw_url or _ascii_lower(m.group(1)) != _ascii_lower(value):
+            out["basis"] = "PROOF_URL_INVALID"
+        elif used_by and used_by != appeal_id:
+            out["basis"] = "PROOF_ALREADY_USED"
         else:
-            low = _normalize_text(page["text"]).lower()
-            if sender in low and appeal_id.lower() in low:
-                out["basis"] = "PROOF"
+            st, code, text = _fetch_proof(raw_url)
+            out["proof_status"] = st
+            if st == "NOT_FOUND":
+                out["basis"] = "PROOF_NOT_FOUND_FOR_IDENTITY"
+            elif st != "OK":
+                out["basis"] = "PROOF_UNREADABLE"
             else:
-                out["basis"] = "PROOF_MISSING_TEXT"
+                out["proof_sha256"] = _sha256_hex(text)
+                out["basis"] = _proof_text_basis(text, value, appeal_id, sender, contract)
     out["status"] = "BOUND" if out["basis"] in ("SENDER", "PROOF") else "UNBOUND"
     return out
 
@@ -886,6 +1039,7 @@ class AppealRecord:
 class AirdropAppealDesk(gl.Contract):
     appeals: TreeMap[str, AppealRecord]
     appeal_ids: DynArray[str]
+    used_proofs: TreeMap[str, str]
 
     def __init__(self):
         pass
@@ -970,9 +1124,7 @@ class AirdropAppealDesk(gl.Contract):
         if not claim_text or len(claim_text) > MAX_CLAIM_LEN:
             raise gl.vm.UserError(f"{ERROR_EXPECTED} claim must be 1-{MAX_CLAIM_LEN} characters")
         id_kind, id_value = _clean_identity(identity_kind, identity_value)
-        proof = identity_proof_url.strip() if isinstance(identity_proof_url, str) else ""
-        if proof:
-            _parse_url(proof, False)
+        proof, _key = _canonical_proof(id_kind, id_value, identity_proof_url)
         rules = _clean_rules(rules_json)
         evidence = _clean_urls(evidence_urls_json, MAX_EVIDENCE)
         self.appeals[appeal_id] = AppealRecord(
@@ -994,14 +1146,14 @@ class AirdropAppealDesk(gl.Contract):
         )
         self.appeal_ids.append(appeal_id)
 
-    def _analyze(self, rec_program: str, rec_claim: str, rules_url: str, rules: list, evidence_urls: list, kind: str, value: str, appeal_id: str, appellant, proof_url: str) -> dict:
+    def _analyze(self, rec_program: str, rec_claim: str, rules_url: str, rules: list, evidence_urls: list, kind: str, value: str, appeal_id: str, appellant, proof_url: str, contract: str = "", used_by: str = "") -> dict:
         rules_scheme, _ = _parse_url(rules_url, False)
         rules_page = _page_text(rules_url, rules_scheme)
         evidence = []
         for url in evidence_urls:
             scheme, _ = _parse_url(url, False)
             evidence.append({"url": url, "page": _page_text(url, scheme)})
-        binding = _check_binding(kind, value, appellant, appeal_id, proof_url)
+        binding = _check_binding(kind, value, appellant, appeal_id, proof_url, contract, used_by)
         judged = _judge_pages(rec_program, rec_claim, rules, rules_page, rules_url, evidence, kind, value)
         per_rule, ownership = _evaluate(rules, rules_page, evidence, kind, value, judged, binding["status"] == "BOUND")
         if not judged["llm_used"]:
@@ -1039,9 +1191,12 @@ class AirdropAppealDesk(gl.Contract):
         program, claim, rules_url = rec.program_name, rec.claim, rec.rules_url
         kind, value = rec.identity_kind, rec.identity_value
         appellant, proof_url = rec.appellant, rec.identity_proof_url
+        contract = _addr_hex(gl.message.contract_address)
+        _proof, proof_key = _canonical_proof(kind, value, proof_url) if proof_url else ("", "")
+        used_by = self.used_proofs[proof_key] if proof_key and proof_key in self.used_proofs else ""
 
         def leader_fn():
-            return self._analyze(program, claim, rules_url, rules, evidence_urls, kind, value, appeal_id, appellant, proof_url)
+            return self._analyze(program, claim, rules_url, rules, evidence_urls, kind, value, appeal_id, appellant, proof_url, contract, used_by)
 
         def validator_fn(leaders_res: gl.vm.Result) -> bool:
             if not isinstance(leaders_res, gl.vm.Return):
@@ -1089,6 +1244,8 @@ class AirdropAppealDesk(gl.Contract):
             "rules": [{"index": r["index"], "stated_in_rules": r["stated_in_rules"], "status": r["status"]} for r in result["rules"]],
         })
         rec.history_json = json.dumps(history, separators=(",", ":"))
+        if proof_key and result.get("identity_binding", {}).get("status") == "BOUND":
+            self.used_proofs[proof_key] = appeal_id
         rec.round = u256(new_round)
         rec.status = "JUDGED"
         self.appeals[appeal_id] = rec

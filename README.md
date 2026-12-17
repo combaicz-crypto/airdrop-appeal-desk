@@ -9,7 +9,8 @@ judge **each rule separately**, flag **conflicting evidence**, and store an over
 | --- | --- |
 | Network | GenLayer **Studionet** (chain ID 61999) |
 | Contract | [`contracts/appeal_desk.py`](contracts/appeal_desk.py) |
-| Live address | `0x786630953245947C3aF4Cf984DEdc584487E80D5` (Studionet, 15 Dec 2026, v5) |
+| Live address | `0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83` (Studionet, 17 Dec 2026, **v6**: platform-verified GitHub binding) |
+| Previous address | `0x786630953245947C3aF4Cf984DEdc584487E80D5` (v5, verdict-logic demos; its GitHub binding is superseded) |
 | Keyless reader UI | [`ui/index.html`](ui/index.html) (static, GitHub Pages-ready, read-only) |
 | Public site | https://combaicz-crypto.github.io/airdrop-appeal-desk/ |
 | GitHub identity proof (demonstration gist) | https://gist.github.com/combaicz-crypto/267284abb78c20ef637f33e459d250ff |
@@ -25,6 +26,9 @@ judge **each rule separately**, flag **conflicting evidence**, and store an over
    the HTTPS URL of the program's **published rules**, the appellant's own statement (`claim`, never treated as proof), the
    **declared identity** (`identity_kind` = `GITHUB`, `X` or `WALLET`, plus the handle or `0x` address), **1-5 rules** copied from the
    published rules that the appellant says they satisfy, and **1-3 public HTTPS evidence URLs**. The sender becomes the appellant.
+   For `GITHUB`, `identity_proof_url` must be your own gist `https://gist.github.com/<handle>/<id>` whose file has these whole lines:
+   `Airdrop Appeal Desk identity proof`, `GitHub: <handle>`, `Appeal id: <appeal id>`, `Filing wallet: <the 0x address you file from>`
+   (optional `Contract: <contract address>`). Leave it empty for `WALLET` (the filing address is the proof) and `X` (not bindable).
 2. `judge_appeal(appeal_id)` lets validators fetch the rules page and every evidence page (visible text only, browser render for
    JavaScript shells, bot-challenge pages marked BLOCKED). One network-LLM call reports, **for each evidence page separately**:
    whether the rule is stated on the rules page, and for each rule a stance `SUPPORTS` / `CONTRADICTS` / `SILENT`, plus an ownership
@@ -95,16 +99,65 @@ Totals on v5: 9 appeals, 2 UPHELD, 2 DENIED, 5 NEEDS_HUMAN.
 
 **GitHub binding (live, 15 Dec 2026):** with the owner's approval, one public demonstration gist was published: https://gist.github.com/combaicz-crypto/267284abb78c20ef637f33e459d250ff. It contains only public test data and is labelled as a demonstration proof. demo-github-bound (GITHUB combaicz-crypto, proof = that gist, evidence the own lookalike-registry repo page, Bradbury rule "Your project must include an Intelligent Contract.") was judged **UPHELD** / ALL_RULES_MET with binding **BOUND (PROOF)** and the repo page OWNED (URL). demo-github-unbound stays as the no-proof case (IDENTITY_UNBOUND). A GitHub-identity conflict demo was not filed: the proof names the appeal id, so it would need a second published gist, which was not approved.
 
+## v6 security fix: platform-verified authorship + wallet binding (17 Dec 2026)
+
+**Reviewer finding (v5):** a filer could declare another person's GitHub handle and use, as identity proof, an issue *they* authored in
+that person's public repository (`github.com/<victim>/<repo>/issues/<n>`). v5 only checked that the URL path started with the declared
+handle and that the page text contained the filer's wallet and appeal id, so it recorded `BOUND` / `UPHELD` for the victim's handle.
+The same flaw class also covered comments on the victim's gist (the HTML gist page includes third-party comments), X post URLs
+(`x.com/<any-handle>/status/<id>` resolves by id alone), and evidence URLs such as issues or pull requests in the victim's repository,
+which were counted as `OWNED` evidence.
+
+**Root cause:** URL path owner ≠ content author. Anyone can write issues, pull requests, discussions, comments and (often) wiki pages in
+someone else's public repository; GitHub serves fork commits under the parent repository's URL; X ignores the handle segment.
+
+**Fix (fixed code, no LLM involved):**
+
+1. **Strict proof URL at filing.** A GITHUB proof must be exactly `https://gist.github.com/<declared-handle>/<hex-id>` (ASCII regex
+   `fullmatch`; no other host, port, userinfo, query, fragment, trailing slash, percent-encoding, dot segment, upper-case host or
+   non-ASCII character). Issues, pull requests, comments, API or raw URLs, X post URLs and proofs on WALLET identities are rejected.
+2. **Platform-verified authorship.** At judgement the contract itself builds `https://gist.githubusercontent.com/<handle>/<id>/raw`.
+   GitHub serves this file only if `<handle>` really owns gist `<id>` (HTTP 404 for any other owner, verified live), only the owner can
+   edit a gist's files, and the raw file never contains comments. 404 → `PROOF_NOT_FOUND_FOR_IDENTITY`; any other non-200
+   (rate limit, outage) → `PROOF_UNREADABLE` (fail closed).
+3. **Explicit binding of identity, appeal and wallet.** The proof file must contain, each on its own whole line and exactly once:
+   `Airdrop Appeal Desk identity proof`, `GitHub: <handle>`, `Appeal id: <appeal id>`, `Filing wallet: <0x address>`, and optionally
+   `Contract: <this contract>`. The wallet must equal the on-chain `gl.message.sender_address` that called `file_appeal` (stored as the
+   appellant; only that address can reopen or withdraw). Duplicates → `PROOF_AMBIGUOUS`; wrong values → `PROOF_HANDLE_MISMATCH`,
+   `PROOF_WALLET_MISMATCH`, `PROOF_APPEAL_MISMATCH`, `PROOF_CONTRACT_MISMATCH`.
+4. **Replay protection.** A proof gist that has bound one appeal is recorded on-chain and cannot bind another (`PROOF_ALREADY_USED`).
+5. **The proof never reaches the LLM**, so prompt injection inside it has no effect (tested).
+6. **Evidence ownership tightened.** On GitHub hosts only owner-controlled URLs are `OWNED`: profile, repository root, `blob`/`tree`/`raw`
+   on a branch or tag name (not a SHA, which may be a fork commit), releases, `raw.githubusercontent.com` on a branch, raw gist files and
+   `<handle>.github.io`. Issues, pull requests, discussions, wiki, commits, SHA refs and gist HTML pages are `UNCLEAR`
+   (`URL_THIRD_PARTY_CONTENT`) and the model cannot upgrade them. A model `OWNED` label on another site counts only if the page names the handle.
+7. **X identities cannot be bound** (`X_PROOF_UNSUPPORTED`, always `NEEDS_HUMAN`): X does not tie a post URL to its author without an API key.
+
+Validators recompute the binding independently and must agree on `status` and `basis` (plus verdict, reason code, per-rule status and
+per-page ownership). Adversarial tests: [`tests/direct/test_adversarial_v6.py`](tests/direct/test_adversarial_v6.py) (90+ attack cases).
+
+### v6 live results (Studionet, 0xd2A98c8Ad800Fd7FEfDA63cA2f9e6aAB8DB94a83)
+
+| Appeal | Filed by | Attack | Result |
+| --- | --- | --- | --- |
+| demo-github-bound | 0x7B84…a59B (owner of the proof's wallet) | none: genuine proof gist | **BOUND (PROOF)**, repo OWNED (URL), **UPHELD** / ALL_RULES_MET |
+| attack-stolen-proof | 0x269B…3e96 (another wallet) | replays combaicz-crypto's proof gist | **UNBOUND (PROOF_ALREADY_USED)**, evidence UNCLEAR, NEEDS_HUMAN / IDENTITY_UNBOUND |
+| attack-gist-not-owned | 0x269B…3e96 | another account's real gist id under `gist.github.com/octocat/…` | **UNBOUND (PROOF_NOT_FOUND_FOR_IDENTITY)**, GitHub returned 404, NEEDS_HUMAN |
+| attack-spoofed-gist-path | 0x269B…3e96 | used gist id under the octocat path | **UNBOUND (PROOF_ALREADY_USED)**, NEEDS_HUMAN |
+| (not stored) | 0x269B…3e96 | proof = issue / pull request / issue comment in `octocat/Hello-World`, `gist.github.com.evil.com`, `api.github.com.evil.com`, `../` traversal, X post | **rejected at filing** (fee estimation reverts on the input check, nothing sent); the control with a well-formed gist URL passed estimation |
+
+Stored readings: [`evidence/v6/`](evidence/v6/).
+
 ## Threat model
 
 - **Appellant lies about the evidence.** Citing someone else's page or a generic document cannot help: non-owned evidence can never make a rule `MET`.
   It can still cause a `CONFLICT` (casting doubt), which escalates to a human instead of deciding against the appellant.
-- **Appellant declares an identity they do not control.** Since v4 the declared identity is bound to the appellant (the address that filed the appeal).
-  WALLET: the declared address must be the appellant. GITHUB / X: identity_proof_url must be on the identity's own GitHub or X URL space
-  (github.com, raw.githubusercontent.com, gist.github.com, x.com, twitter.com under that handle), readable, and contain the appellant's full address
-  and the appeal id. If the binding fails, every OWNED evidence page becomes UNCLEAR (basis IDENTITY_UNBOUND) and the verdict is NEEDS_HUMAN / IDENTITY_UNBOUND.
-  The binding is checked by fixed code when the appeal is judged.
-- **Look-alike handles and URL tricks.** Ownership from the URL uses the first path segment on the known platforms only; other hosts fall back to the model.
+- **Appellant declares an identity they do not control.** The declared identity is bound to the appellant (the address that filed the appeal).
+  WALLET: the declared address must be the appellant. GITHUB (v6): a gist that GitHub itself attributes to the handle must name the handle, the
+  appeal id and the filing wallet (see "v6 security fix"). X: cannot be bound. If the binding fails, every OWNED evidence page becomes UNCLEAR
+  (basis IDENTITY_UNBOUND) and the verdict is NEEDS_HUMAN / IDENTITY_UNBOUND.
+- **Look-alike handles and URL tricks.** Proof URLs must match one ASCII pattern exactly; evidence ownership from the URL is used only for
+  owner-controlled paths on GitHub and X; third-party-writable paths are never OWNED.
 - **Prompt injection.** Page text, the claim and the rule list are marked as untrusted data in the prompt; tests check that the prompt carries that warning.
 - **Model error.** Per-page stances and ownership labels from the model can be wrong. Fixed code limits the damage: it overrides model ownership when the URL settles it,
   drops quotes that are not verbatim, and sends uncertain cases to `NEEDS_HUMAN` rather than guessing.
@@ -112,9 +165,12 @@ Totals on v5: 9 appeals, 2 UPHELD, 2 DENIED, 5 NEEDS_HUMAN.
 
 ## Limits (please read)
 
-- Ownership is strong for GitHub and X URLs, weaker elsewhere: it depends on the model, and explorer pages shorten addresses, so wallet ownership from an explorer page is `UNCLEAR`.
+- Ownership is strong for owner-controlled GitHub URLs, weaker elsewhere: it depends on the model, and explorer pages shorten addresses, so wallet ownership from an explorer page is `UNCLEAR`.
 - The explorer API JSON of a deploy transaction contains the full sender address, and the contract decodes its base64 contract source, so that page can be wallet-owned evidence.
-- A GitHub or X identity proof is public and contains the appeal id, so it cannot be reused for another appeal. The proof is not re-checked after judgement.
+- A GitHub identity proof is public and names the appeal id and the filing wallet; a gist can bind only one appeal. The proof is not re-checked after judgement.
+- Collaborators cannot edit someone else's gist, but whoever controls the GitHub account controls the proof: a compromised GitHub account can bind any wallet.
+- GitHub raw gist files are CDN-cached for a few minutes; edit the proof before filing, not during judgement.
+- Anyone can file an appeal id first (front-running an id); the proof then fails the wallet check for them, and the real appellant picks another id.
 - A wallet identity must be the filing address, so a person filing from a different wallet cannot use it.
 - A `CONFLICT` caused by an unrelated third-party document escalates to a human even when the owned evidence is clear. That is deliberate but conservative.
 - Since v5, an evidence quote that is empty or only the deploy-transaction header is replaced by the sentence of the same page that shares the most keywords with the rule. This fixed the license denial quote, but not demo-denied-deadline, whose model quote was a code fragment, so that quote is still weak.

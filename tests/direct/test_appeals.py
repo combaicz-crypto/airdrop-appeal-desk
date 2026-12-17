@@ -58,13 +58,15 @@ def resp(rules, pages):
     })
 
 
-PROOF = "https://gist.github.com/alice/abc123"   # identity proof on alice's own GitHub URL space
+GIST_ID = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+PROOF = "https://gist.github.com/alice/" + GIST_ID   # identity proof: a gist owned by alice
+PROOF_RAW = "https://gist.githubusercontent.com/alice/" + GIST_ID + "/raw"   # what the contract actually fetches
 
 
 def file(c, aid="a1", rules=None, evidence=None, kind="GITHUB", ident="alice", proof=None,
          claim="I was rejected although I published the source and deployed on Studionet."):
     if proof is None:
-        proof = PROOF if kind == "GITHUB" and ident.lower() == "alice" else ("https://x.com/alice_dev/status/1" if kind == "X" else "")
+        proof = PROOF if kind == "GITHUB" and ident.lower() == "alice" else ""
     c.file_appeal(aid, "Example Builder Program", RULES_URL, claim, kind, ident, proof,
                   json.dumps(rules if rules is not None else RULES),
                   json.dumps(evidence if evidence is not None else [EV1]))
@@ -73,11 +75,12 @@ def file(c, aid="a1", rules=None, evidence=None, kind="GITHUB", ident="alice", p
 SENDER = "0x2bd806c97F0e00aF1a1fC3328fA763a9269723C8"
 
 
-def proof_text(aid="a1", sender=None):
-    return "<html><body><p>Appeal Desk identity proof. Appeal id: " + aid + ". Wallet: " + (sender or SENDER) + ".</p><p>" + "Verification statement. " * 10 + "</p></body></html>"
+def proof_text(aid="a1", sender=None, handle="alice", extra=""):
+    return ("Airdrop Appeal Desk identity proof\nGitHub: " + handle + "\nAppeal id: " + aid + "\nFiling wallet: " + (sender or SENDER) + "\n" + extra
+            + "\nThis file shows that the GitHub account above controls the filing wallet for this appeal.\n")
 
 
-def judge(c, direct_vm, aid="a1", rules_page=RULES_PAGE, ev_pages=None, llm_json=None, rules_status=200, proof_page="AUTO"):
+def judge(c, direct_vm, aid="a1", rules_page=RULES_PAGE, ev_pages=None, llm_json=None, rules_status=200, proof_page="AUTO", gist_id=None):
     if proof_page == "AUTO":
         proof_page = proof_text(aid) if SENDER else None
     direct_vm.clear_mocks()
@@ -91,9 +94,12 @@ def judge(c, direct_vm, aid="a1", rules_page=RULES_PAGE, ev_pages=None, llm_json
         direct_vm.mock_llm(llm_json[0], llm_json[1])
     elif llm_json is not None:
         direct_vm.mock_llm(LLM, llm_json)
+    raw = PROOF_RAW if gist_id is None else "https://gist.githubusercontent.com/alice/" + gist_id + "/raw"
     if proof_page is not None:
-        direct_vm.mock_web(rx(PROOF), {"method": "GET", "status": 200, "body": proof_page})
-        direct_vm.mock_web(rx("https://x.com/alice_dev/status/1"), {"method": "GET", "status": 200, "body": proof_page})
+        if isinstance(proof_page, tuple):
+            direct_vm.mock_web(rx(raw), {"method": "GET", "status": proof_page[0], "body": proof_page[1]})
+        else:
+            direct_vm.mock_web(rx(raw), {"method": "GET", "status": 200, "body": proof_page})
     c.judge_appeal(aid)
     return json.loads(c.get_appeal(aid))
 
@@ -165,10 +171,19 @@ def test_unclear_ownership_on_decisive_rule_needs_human(direct_deploy, direct_vm
 def test_model_can_confirm_ownership_for_non_platform_urls(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
     file(c, evidence=[EV_SITE])
-    r = judge(c, direct_vm, ev_pages={EV_SITE: EV_GOOD}, llm_json=resp({1: "YES", 2: "YES"}, [(1, "OWNED", {1: ("SUPPORTS", ""), 2: ("SUPPORTS", "")})]))
+    page = EV_GOOD.replace("<p>", "<p>Maintained by alice. ", 1)
+    r = judge(c, direct_vm, ev_pages={EV_SITE: page}, llm_json=resp({1: "YES", 2: "YES"}, [(1, "OWNED", {1: ("SUPPORTS", ""), 2: ("SUPPORTS", "")})]))
     assert r["evidence"]["evidence_pages"][0]["ownership"] == "OWNED"
     assert r["evidence"]["evidence_pages"][0]["ownership_basis"] == "MODEL"
     assert r["verdict"] == "UPHELD"
+
+
+def test_model_owned_label_needs_the_handle_on_the_page(direct_deploy, direct_vm, direct_alice):
+    c = setup(direct_deploy, direct_vm, direct_alice)
+    file(c, evidence=[EV_SITE])
+    r = judge(c, direct_vm, ev_pages={EV_SITE: EV_GOOD}, llm_json=resp({1: "YES", 2: "YES"}, [(1, "OWNED", {1: ("SUPPORTS", ""), 2: ("SUPPORTS", "")})]))
+    assert (r["evidence"]["evidence_pages"][0]["ownership"], r["evidence"]["evidence_pages"][0]["ownership_basis"]) == ("UNCLEAR", "MODEL_UNSUPPORTED")
+    assert r["verdict"] == "NEEDS_HUMAN"
 
 
 def test_owned_plus_not_owned_support_is_still_upheld(direct_deploy, direct_vm, direct_alice):
@@ -197,12 +212,14 @@ def test_raw_githubusercontent_owner_is_recognised(direct_deploy, direct_vm, dir
 def test_x_identity_profile_url(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
     mine, theirs = "https://x.com/alice_dev/status/123", "https://x.com/bob/status/9"
+    # v6: X cannot be bound (a post URL resolves by id whatever handle is in the path), so X appeals always escalate
     file(c, aid="x1", kind="X", ident="@alice_dev", evidence=[mine])
     r = judge(c, direct_vm, aid="x1", ev_pages={mine: EV_GOOD}, llm_json=BOTH_MET)
-    assert r["evidence"]["evidence_pages"][0]["ownership"] == "OWNED" and r["verdict"] == "UPHELD"
+    assert _bind(r) == ("UNBOUND", "X_PROOF_UNSUPPORTED")
+    assert r["evidence"]["evidence_pages"][0]["ownership"] == "UNCLEAR" and r["verdict"] == "NEEDS_HUMAN"
     file(c, aid="x2", kind="X", ident="alice_dev", evidence=[theirs])
     r = judge(c, direct_vm, aid="x2", ev_pages={theirs: EV_GOOD}, llm_json=BOTH_MET)
-    assert r["evidence"]["evidence_pages"][0]["ownership"] == "NOT_OWNED" and r["verdict"] == "NEEDS_HUMAN"
+    assert r["evidence"]["evidence_pages"][0]["ownership_basis"] == "URL_THIRD_PARTY_CONTENT" and r["verdict"] == "NEEDS_HUMAN"
 
 
 WALLET = "0x7b846521c3d6291962f1fc46268c43454f52a59b"
@@ -465,8 +482,8 @@ def test_list_and_stats(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
     file(c, aid="up")
     judge(c, direct_vm, aid="up", llm_json=BOTH_MET)
-    file(c, aid="den")
-    judge(c, direct_vm, aid="den", ev_pages={EV1: EV_BAD}, llm_json=FAIL_R1)
+    file(c, aid="den", proof="https://gist.github.com/alice/" + "d" * 32)
+    judge(c, direct_vm, aid="den", ev_pages={EV1: EV_BAD}, llm_json=FAIL_R1, gist_id="d" * 32)
     file(c, aid="open")
     file(c, aid="gone")
     c.withdraw_appeal("gone")
@@ -496,18 +513,15 @@ def test_github_without_proof_is_unbound(direct_deploy, direct_vm, direct_alice)
 
 def test_github_proof_on_someone_elses_url_is_unbound(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
-    file(c, proof="https://gist.github.com/bob/abc123")
-    direct_vm.mock_web(rx("https://gist.github.com/bob/abc123"), {"method": "GET", "status": 200, "body": proof_text()})
-    r = judge(c, direct_vm, llm_json=BOTH_MET, proof_page=None)
-    assert _bind(r) == ("UNBOUND", "PROOF_NOT_ON_IDENTITY_URL")
-    assert r["reason_code"] == "IDENTITY_UNBOUND"
+    with pytest.raises(Exception):
+        file(c, proof="https://gist.github.com/bob/" + GIST_ID)
 
 
 def test_github_proof_missing_appeal_id_is_unbound(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
     file(c, aid="appeal-77")
     r = judge(c, direct_vm, aid="appeal-77", llm_json=BOTH_MET, proof_page=proof_text("another-appeal"))
-    assert _bind(r) == ("UNBOUND", "PROOF_MISSING_TEXT")
+    assert _bind(r) == ("UNBOUND", "PROOF_APPEAL_MISMATCH")
     assert r["reason_code"] == "IDENTITY_UNBOUND"
 
 
@@ -515,13 +529,13 @@ def test_github_proof_missing_sender_is_unbound(direct_deploy, direct_vm, direct
     c = setup(direct_deploy, direct_vm, direct_alice)
     file(c)
     r = judge(c, direct_vm, llm_json=BOTH_MET, proof_page=proof_text("a1", WALLET))
-    assert _bind(r) == ("UNBOUND", "PROOF_MISSING_TEXT")
+    assert _bind(r) == ("UNBOUND", "PROOF_WALLET_MISMATCH")
 
 
 def test_github_proof_unreadable_is_unbound(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
     file(c)
-    r = judge(c, direct_vm, llm_json=BOTH_MET, proof_page=CHALLENGE)
+    r = judge(c, direct_vm, llm_json=BOTH_MET, proof_page=(503, CHALLENGE))
     assert _bind(r) == ("UNBOUND", "PROOF_UNREADABLE")
     assert r["reason_code"] == "IDENTITY_UNBOUND"
 
@@ -535,12 +549,10 @@ def test_github_valid_proof_binds_and_is_upheld(direct_deploy, direct_vm, direct
     assert r["identity_proof_url"] == PROOF
 
 
-def test_x_valid_proof_binds(direct_deploy, direct_vm, direct_alice):
+def test_x_proof_url_is_rejected_at_filing(direct_deploy, direct_vm, direct_alice):
     c = setup(direct_deploy, direct_vm, direct_alice)
-    file(c, kind="X", ident="alice_dev", evidence=["https://x.com/alice_dev/status/99"])
-    r = judge(c, direct_vm, ev_pages={"https://x.com/alice_dev/status/99": EV_GOOD}, llm_json=BOTH_MET)
-    assert _bind(r) == ("BOUND", "PROOF")
-    assert r["verdict"] == "UPHELD"
+    with pytest.raises(Exception):
+        file(c, kind="X", ident="alice_dev", proof="https://x.com/alice_dev/status/1", evidence=["https://x.com/alice_dev"])
 
 
 def test_wallet_identity_different_from_sender_is_unbound(direct_deploy, direct_vm, direct_alice):
